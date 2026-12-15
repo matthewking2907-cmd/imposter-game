@@ -1,0 +1,28 @@
+# Odd Sock: notes for Claude Code
+
+Matthew's family word game, made because the "imposter" web game his kids play stacks the imposter several rounds in
+a row, often makes them go first, has too few words and no child-friendly mode. Pass-and-play on one phone: everyone
+sees the same secret word and picture, except the odd sock, who gets a hint. Then clues, a vote, and a reveal.
+
+## Layout
+- `app/`: the whole game, no build step or libraries. Publish this folder as it is (GitHub Pages or any static host).
+  - `index.html`: the screens (setup, pass the phone, card, clues, vote, reveal) and the saved state (localStorage on
+    the phone: players, settings, scores, words already played, recent rounds for the weighting).
+  - `game.js`: the rules, no page code (tests run it in Node). `TUNING` at the top sets the weighting.
+  - `words.js`: every word, one line each: `'Word|emoji|level|hint;hint;hint'`. Level 1 = Kids, 2 = Everyone.
+  - `sw.js`: offline. **Bump `VERSION` when any app file changes**, or phones keep the old copy one load longer.
+  - `fonts/nunito.woff2` (SIL Open Font Licence, `fonts/OFL.txt`), icons made by `node tools/make_icons.js` from `icon.svg`.
+- Tests: `npm test` (`node run_tests.js game` or `app`). `t_game` checks every word and plays tens of thousands of
+  rounds to check the weighting against plain chance; `t_app` plays the game in Edge at 390/820px, light and dark,
+  including offline. Screenshots in `tests/shots/`.
+
+## Rules worth knowing
+- Weighting must never make anything impossible: each player knows their own card, so with 3 players "never the same
+  odd sock twice" or "the odd sock never starts" would tell the others who it is. Make things rarer, not impossible.
+- Hints must fit the word without naming it; `t_game` fails if a hint contains the word.
+- Emoji: Unicode 13 or older only (2020), so older family phones show them.
+- Family friendly: no scary or grown-up words in Kids; nothing unkind anywhere.
+
+## Conventions
+- UK English, plain words. Check UI changes at 390px and 820px, light and dark. Commit when tests pass.
+  Matthew publishes it himself.

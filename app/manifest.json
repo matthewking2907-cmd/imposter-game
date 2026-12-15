@@ -1,0 +1,17 @@
+{
+  "name": "Odd Sock",
+  "short_name": "Odd Sock",
+  "description": "A family word game: everyone gets the same secret word, except the odd sock.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF4E0",
+  "theme_color": "#FFC23D",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "id": "./odd-sock"
+}

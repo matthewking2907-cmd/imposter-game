@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The imposter: a sly bandit in a brim hat and a polka-dot bandana mask. tools/make_icons.js builds icon.svg and the
+       PNG icons from this, so change the face here. -->
+  <defs>
+    <clipPath id="bandith"><circle cx="256" cy="280" r="175"/></clipPath>
+    <clipPath id="banditm"><path d="M190 356 C236 366 304 360 350 326 C344 360 306 386 264 386 C228 386 204 374 190 356 Z"/></clipPath>
+    <clipPath id="banditl"><ellipse cx="196" cy="262" rx="38" ry="26"/></clipPath>
+    <clipPath id="banditr"><ellipse cx="318" cy="258" rx="38" ry="26"/></clipPath>
+  </defs>
+  <circle cx="256" cy="280" r="168" fill="#FFC93C"/>
+  <ellipse cx="150" cy="344" rx="28" ry="17" fill="#FF7A6B" opacity=".45"/>
+  <ellipse cx="370" cy="334" rx="28" ry="17" fill="#FF7A6B" opacity=".45"/>
+  <!-- sly smirk: curls up on one side, top teeth showing -->
+  <path d="M190 356 C236 366 304 360 350 326 C344 360 306 386 264 386 C228 386 204 374 190 356 Z" fill="#2B2340"/>
+  <g clip-path="url(#banditm)">
+    <path d="M180 350 C236 362 304 356 360 318 L360 344 C304 374 236 378 180 370 Z" fill="#FFFFFF"/>
+  </g>
+  <!-- the bandana mask, wrapped round the head and knotted at the side -->
+  <g clip-path="url(#bandith)">
+    <path d="M58 222 Q256 196 454 214 L454 304 Q256 288 58 314 Z" fill="#E63946"/>
+    <g fill="#FFFFFF" opacity=".8"><circle cx="104" cy="246" r="7"/><circle cx="136" cy="290" r="7"/><circle cx="86" cy="290" r="7"/><circle cx="258" cy="226" r="7"/><circle cx="262" cy="296" r="7"/><circle cx="392" cy="234" r="7"/><circle cx="420" cy="282" r="7"/><circle cx="370" cy="292" r="7"/><circle cx="168" cy="222" r="7"/></g>
+  </g>
+  <path d="M428 226 C462 196 494 190 504 202 C490 214 470 236 440 252 Z" fill="#E63946"/>
+  <path d="M432 268 C466 278 494 304 486 320 C470 308 450 292 426 282 Z" fill="#B3202F"/>
+  <circle cx="430" cy="256" r="22" fill="#B3202F"/>
+  <ellipse cx="196" cy="262" rx="42" ry="30" fill="#FFFFFF" stroke="#B3202F" stroke-width="8"/>
+  <ellipse cx="318" cy="258" rx="42" ry="30" fill="#FFFFFF" stroke="#B3202F" stroke-width="8"/>
+  <circle cx="214" cy="266" r="16" fill="#2B2340"/><circle cx="336" cy="262" r="16" fill="#2B2340"/>
+  <circle cx="220" cy="259" r="5" fill="#FFFFFF"/><circle cx="342" cy="255" r="5" fill="#FFFFFF"/>
+  <g clip-path="url(#banditl)" fill="#FFC93C"><path d="M140 220 L252 220 L252 262 L140 250 Z"/></g>
+  <g clip-path="url(#banditr)" fill="#FFC93C"><path d="M262 216 L374 216 L374 246 L262 258 Z"/></g>
+  <path d="M156 251 L236 260" stroke="#2B2340" stroke-width="8" stroke-linecap="round"/>
+  <path d="M280 256 L358 247" stroke="#2B2340" stroke-width="8" stroke-linecap="round"/>
+  <!-- eyebrows down towards the nose: up to something -->
+  <path d="M160 204 Q196 206 230 224" stroke="#2B2340" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <path d="M284 220 Q318 200 356 196" stroke="#2B2340" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <!-- the brim hat -->
+  <path d="M166 156 C156 66 224 72 256 88 C288 72 356 66 346 156 Z" fill="#3A4060"/>
+  <path d="M162 126 L350 126 L346 154 L166 154 Z" fill="#E63946"/>
+  <ellipse cx="256" cy="160" rx="204" ry="30" fill="#3A4060"/>
+  <path d="M70 160 Q256 196 442 160" stroke="#565E84" stroke-width="7" fill="none" stroke-linecap="round"/>
+</svg>

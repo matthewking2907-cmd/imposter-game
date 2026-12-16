@@ -5,25 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Imposter Game</title>
 <meta name="description" content="A family word game: everyone gets the same secret word, except the imposter.">
-<meta name="theme-color" content="#FFF4E0" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1E1A2E" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#EDF2F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141B2D" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 @font-face { font-family: 'Nunito'; src: url('fonts/nunito.woff2') format('woff2'); font-weight: 200 1000; font-display: swap; }
+/* Light: navy and bandana red. Dark: "night heist", navy with red and gold. coral = the main red, grape = the second
+   colour (navy blue, or gold in the dark), each with an -ink for text on it. */
 :root {
-  --bg: #FFF4E0; --dots: #FFE6BD; --ink: #2B2340; --muted: #6E6585; --panel: #FFFFFF; --line: #F1E1C6;
-  --coral: #FF6B4A; --coral-ink: #FFFFFF; --coral-soft: #FFE1D8;
-  --grape: #7B5CE0; --grape-soft: #ECE6FF; --mint: #1FA971; --mint-soft: #DDF6EA; --sun: #FFC23D; --sky: #DDF1FF;
-  --card: #FFFDF8; --card-edge: #FFD28A; --shadow: 0 6px 0 rgba(43,35,64,.08), 0 10px 24px rgba(43,35,64,.08);
+  --bg: #EDF2F9; --dots: #DCE4F1; --ink: #1B2541; --muted: #5B6684; --panel: #FFFFFF; --line: #D8E0ED;
+  --coral: #E63946; --coral-ink: #FFFFFF; --coral-soft: #FDE2E4;
+  --grape: #2F4A9E; --grape-ink: #FFFFFF; --grape-soft: #E1E8FA; --mint: #1E9E72; --mint-ink: #FFFFFF; --mint-soft: #DAF3E8; --sun: #FFC23D; --sky: #E1EEFF;
+  --card: #FFFFFF; --card-edge: #FFC23D; --shadow: 0 6px 0 rgba(27,37,65,.08), 0 10px 24px rgba(27,37,65,.08);
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1E1A2E; --dots: #262137; --ink: #F7F2FF; --muted: #B9B0D2; --panel: #2A2540; --line: #3A3354;
-    --coral: #FF7D60; --coral-ink: #23131A; --coral-soft: #4A2C33;
-    --grape: #A68CFF; --grape-soft: #3A3060; --mint: #4BD39A; --mint-soft: #1F3D33; --sun: #FFCB52; --sky: #233448;
-    --card: #2F2947; --card-edge: #6B5A2E; --shadow: 0 6px 0 rgba(0,0,0,.25), 0 10px 24px rgba(0,0,0,.3);
+    --bg: #141B2D; --dots: #1B2439; --ink: #F5F1E6; --muted: #A9B0C4; --panel: #1F2840; --line: #2E3955;
+    --coral: #E63946; --coral-ink: #FFFFFF; --coral-soft: #47222B;
+    --grape: #FFC23D; --grape-ink: #2B1E00; --grape-soft: #3B3420; --mint: #3DCB8A; --mint-ink: #0B2A1D; --mint-soft: #183A2E; --sun: #FFC23D; --sky: #22324F;
+    --card: #1F2840; --card-edge: #FFC23D; --shadow: 0 6px 0 rgba(0,0,0,.25), 0 10px 24px rgba(0,0,0,.3);
   }
 }
 * { box-sizing: border-box; }
@@ -50,14 +52,15 @@ p { margin: 0; }
 }
 .big:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.18); }
 .big:disabled { opacity: .45; cursor: default; transform: none; }
-.big.grape { background: var(--grape); color: #fff; }
-.big.mint { background: var(--mint); color: #fff; }
+.big.grape { background: var(--grape); color: var(--grape-ink); }
+.big.mint { background: var(--mint); color: var(--mint-ink); }
 .big + .big { margin-top: 12px; }
 .link { display: block; margin: 16px auto 0; background: none; border: 0; color: var(--muted); font-weight: 800; font-size: 16px; text-decoration: underline; text-underline-offset: 3px; padding: 8px; }
 
 /* setup */
 .hero { text-align: center; padding: 12px 8px 0; }
-.logo { font-size: 72px; line-height: 1; display: inline-block; animation: wiggle 3s ease-in-out infinite; transform-origin: 50% 80%; }
+.face { width: 1.15em; height: 1.15em; vertical-align: -.25em; }
+.logo { width: 108px; height: 108px; display: inline-block; animation: wiggle 3s ease-in-out infinite; transform-origin: 50% 80%; }
 @keyframes wiggle { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-10deg); } 90% { transform: rotate(8deg); } 95% { transform: rotate(-4deg); } }
 .hero h1 { font-size: 46px; letter-spacing: -.5px; margin-top: 4px; }
 .hero h1 span { color: var(--coral); }
@@ -71,7 +74,7 @@ p { margin: 0; }
 .add { display: flex; gap: 8px; margin-top: 10px; }
 .add input { flex: 1; min-width: 0; border: 2px solid var(--line); background: var(--bg); border-radius: 16px; padding: 12px 14px; font-size: 18px; font-weight: 700; outline: none; }
 .add input:focus { border-color: var(--grape); }
-.add button { border: 0; border-radius: 16px; padding: 0 20px; font-weight: 900; background: var(--grape); color: #fff; font-size: 18px; }
+.add button { border: 0; border-radius: 16px; padding: 0 20px; font-weight: 900; background: var(--grape); color: var(--grape-ink); font-size: 18px; }
 .seg { display: flex; background: var(--bg); border-radius: 18px; padding: 4px; gap: 4px; }
 .seg button { flex: 1; border: 0; background: transparent; border-radius: 14px; padding: 12px 8px; font-weight: 900; font-size: 18px; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 2px 0 rgba(0,0,0,.08), inset 0 0 0 2px var(--grape); }
@@ -114,6 +117,7 @@ p { margin: 0; }
 }
 @keyframes flip { from { transform: perspective(800px) rotateY(80deg); opacity: 0; } to { transform: none; opacity: 1; } }
 .card .pic { font-size: 120px; line-height: 1.1; }
+.card .pic .face { width: 150px; height: 150px; vertical-align: 0; }
 .card h1 { font-size: 42px; margin: 4px 0 10px; }
 .card .sub { font-size: 17px; }
 .hint { margin: 16px auto 0; display: inline-block; background: var(--sky); border-radius: 18px; padding: 10px 18px; }
@@ -173,6 +177,7 @@ const WORDS = G.allWords(window.IMPOSTER_WORDS);
 const WORD_BY_ID = Object.fromEntries(WORDS.map(w => [w.id, w]));
 const CATS = window.IMPOSTER_WORDS.map(c => ({ id: c.id, label: c.label, icon: c.icon }));
 const AVATARS = ['🦊', '🐼', '🐸', '🐯', '🐨', '🐵', '🦁', '🐷', '🐰', '🐻', '🐙', '🦄', '🐲', '🐧', '🦉', '🐢', '🦖', '🐝', '🐳', '🐞', '🐮', '🦋'];
+const FACE = '<img class="face" src="face.svg" alt="">';   // the bandit, in place of an emoji
 const KEY = 'odd-sock';   // the game's first name; kept so phones keep their players and scores
 const app = document.getElementById('app');
 
@@ -208,7 +213,7 @@ function render(){
 function setupView(){
   const n = S.players.length, words = poolNow().length;
   const kidsN = G.pool(WORDS, 'kids', S.cats).length, allN = G.pool(WORDS, 'all', S.cats).length;
-  return '<header class="hero"><div class="logo" aria-hidden="true">🥸</div><h1>Imposter <span>Game</span></h1>' +
+  return '<header class="hero"><img class="logo" src="face.svg" alt=""><h1>Imposter <span>Game</span></h1>' +
     '<p>Everyone gets the same secret word, except the imposter. Can you spot who\'s bluffing?</p></header>' +
 
     '<section class="panel"><h2>Who\'s playing?</h2><ul class="players">' +
@@ -235,7 +240,7 @@ function setupView(){
     '<button data-act="odd" data-v="1" aria-pressed="' + (S.oddCount === 1 || n < 6) + '">1</button>' +
     '<button data-act="odd" data-v="2" aria-pressed="' + (S.oddCount === 2 && n >= 6) + '"' + (n < 6 ? ' disabled' : '') + '>2</button></div></div></section>' +
 
-    '<button class="big" data-act="start"' + (n < 3 || !words ? ' disabled' : '') + '>Play! 🥸</button>' +
+    '<button class="big" data-act="start"' + (n < 3 || !words ? ' disabled' : '') + '>Play! ' + FACE + '</button>' +
     '<p class="err" role="alert">' + esc(error) + '</p>' +
 
     '<details class="panel how"><summary>How to play</summary><ol>' +
@@ -264,7 +269,7 @@ function passView(r){
 function cardView(r){
   const id = r.players[r.shown], w = WORD_BY_ID[r.word], last = r.shown === r.players.length - 1;
   const inner = r.odd.indexOf(id) >= 0
-    ? '<div class="pic" aria-hidden="true">🥸</div><p class="kicker">Shh! You\'re the</p><h1>Imposter!</h1>' +
+    ? '<div class="pic" aria-hidden="true">' + FACE + '</div><p class="kicker">Shh! You\'re the</p><h1>Imposter!</h1>' +
       '<p class="sub">You don\'t know the secret word. Listen to everyone\'s clues and try to blend in.</p>' +
       (r.hint ? '<div class="hint"><span>Your hint</span><b>' + esc(r.hint) + '</b></div>' : '')
     : '<div class="pic" aria-hidden="true">' + w.emoji + '</div><p class="kicker">The secret word is</p><h1>' + esc(w.word) + '</h1>' +
@@ -295,7 +300,7 @@ function revealView(r){
   const caught = r.odd.filter(id => r.accused.indexOf(id) >= 0);
   const waiting = caught.filter(id => !(id in r.guessed));
   const banner = caught.length === r.odd.length ? '<div class="banner caught">Caught! 🎉</div>'
-    : caught.length ? '<div class="banner away">One imposter got away! 🥸💨</div>' : '<div class="banner away">The imposter got away! 🥸💨</div>';
+    : caught.length ? '<div class="banner away">One imposter got away! ' + FACE + '💨</div>' : '<div class="banner away">The imposter got away! ' + FACE + '💨</div>';
   const socks = '<div class="socks">' + r.odd.map(id => {
     const p = byId(id), isCaught = caught.indexOf(id) >= 0;
     let more = '';

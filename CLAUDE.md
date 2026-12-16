@@ -11,7 +11,11 @@ sees the same secret word and picture, except the imposter, who gets a hint. The
   - `game.js`: the rules, no page code (tests run it in Node). `TUNING` at the top sets the weighting.
   - `words.js`: every word, one line each: `'Word|emoji|level|hint;hint;hint'`. Level 1 = Kids, 2 = Everyone.
   - `sw.js`: offline. **Bump `VERSION` when any app file changes**, or phones keep the old copy one load longer.
-  - `fonts/nunito.woff2` (SIL Open Font Licence, `fonts/OFL.txt`), icons made by `node tools/make_icons.js` from `icon.svg`.
+  - `face.svg`: the imposter (a sly bandit in a brim hat and bandana mask), used in the page instead of an emoji so
+    every phone shows the same face. `node tools/make_icons.js` builds `icon.svg` and the PNG icons from it.
+  - Colours: the variables at the top of `index.html`. Light is navy and bandana red, dark is "night heist" (navy,
+    red, gold). Each button colour has an `-ink` variable for the text on it.
+  - `fonts/nunito.woff2` (SIL Open Font Licence, `fonts/OFL.txt`).
   - Keep every path relative: GitHub Pages serves the game under `/<repo>/`, not the site root.
 - `.github/workflows/pages.yml`: publishes `app/` (and nothing else) to GitHub Pages on each push to `master`.
 - The game was first called Odd Sock. The localStorage key is still `'odd-sock'` (and the saved `oddCount`) so phones

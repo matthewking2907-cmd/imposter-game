@@ -27,14 +27,14 @@ eq(data.map(c => c.id).filter((id, i, a) => a.indexOf(id) !== i), [], 'topic ids
 const tooNew = ['🫠', '🫧', '🪸', '🛝', '🧌', '🫘', '🪩', '🫏', '🪼', '🫛', '🪿'];
 eq(words.filter(w => tooNew.some(e => w.emoji.indexOf(e) >= 0)).map(w => w.word), [], 'no emoji too new for older phones');
 
-// ==== the odd sock: thousands of rounds, compared with picking at random
+// ==== the imposter: thousands of rounds, compared with picking at random
 function play(n, rounds, seed, opts){
   opts = opts || {};
   const r = rng(seed), ids = Array.from({ length: n }, (_, i) => 'p' + i), history = [];
   const s = { repeats: 0, threes: 0, oddFirst: 0, starterAgain: 0, count: {}, longestWait: 0, wait: {} };
   ids.forEach(id => { s.count[id] = 0; s.wait[id] = 0; });
   for(let i = 0; i < rounds; i++){
-    const odd = opts.random ? [ids[Math.floor(r() * n)]] : G.pickOddSocks(ids, history, opts.socks || 1, r);
+    const odd = opts.random ? [ids[Math.floor(r() * n)]] : G.pickImposters(ids, history, opts.socks || 1, r);
     const first = opts.random ? ids[Math.floor(r() * n)] : G.pickStarter(ids, odd, history, r);
     const last = history[history.length - 1], before = history[history.length - 2];
     if(last && odd.some(id => last.odd.indexOf(id) >= 0)) s.repeats++;
@@ -53,26 +53,26 @@ function play(n, rounds, seed, opts){
 const R = 30000;
 const before3 = play(3, R, 1, { random: true }), now3 = play(3, R, 1);
 console.log('     3 players, picked at random: ' + JSON.stringify(before3));
-console.log('     3 players, Odd Sock:         ' + JSON.stringify(now3));
-ok(now3.repeats < 16 && now3.repeats > 5, '3 players: the same odd sock twice in a row ' + now3.repeats + '% of rounds (at random: ' + before3.repeats + '%), but still possible, or the other two would know');
+console.log('     3 players, weighted:         ' + JSON.stringify(now3));
+ok(now3.repeats < 16 && now3.repeats > 5, '3 players: the same imposter twice in a row ' + now3.repeats + '% of rounds (at random: ' + before3.repeats + '%), but still possible, or the other two would know');
 ok(now3.threes < 0.6, '3 players: three in a row ' + now3.threes + '% (at random: ' + before3.threes + '%)');
-ok(now3.oddFirst < 24 && now3.oddFirst > 12, '3 players: the odd sock gives the first clue ' + now3.oddFirst + '% of rounds (at random: ' + before3.oddFirst + '%)');
-ok(now3.shares.every(x => x > 31 && x < 36), '3 players: everyone is the odd sock about as often (' + now3.shares.join('%, ') + '%)');
+ok(now3.oddFirst < 24 && now3.oddFirst > 12, '3 players: the imposter gives the first clue ' + now3.oddFirst + '% of rounds (at random: ' + before3.oddFirst + '%)');
+ok(now3.shares.every(x => x > 31 && x < 36), '3 players: everyone is the imposter about as often (' + now3.shares.join('%, ') + '%)');
 ok(now3.starterAgain < 25, '3 players: the same person starts twice in a row ' + now3.starterAgain + '% (at random: ' + before3.starterAgain + '%)');
-ok(now3.longestWait <= before3.longestWait, '3 players: longest wait to be the odd sock ' + now3.longestWait + ' rounds (at random: ' + before3.longestWait + ')');
+ok(now3.longestWait <= before3.longestWait, '3 players: longest wait to be the imposter ' + now3.longestWait + ' rounds (at random: ' + before3.longestWait + ')');
 
 const before4 = play(4, R, 2, { random: true }), now4 = play(4, R, 2);
-console.log('     4 players, at random: ' + JSON.stringify(before4) + '\n     4 players, Odd Sock:  ' + JSON.stringify(now4));
-ok(now4.repeats < 11 && now4.oddFirst < 17, '4 players: twice in a row ' + now4.repeats + '% (at random ' + before4.repeats + '%), odd sock first ' + now4.oddFirst + '% (at random ' + before4.oddFirst + '%)');
+console.log('     4 players, at random: ' + JSON.stringify(before4) + '\n     4 players, weighted:  ' + JSON.stringify(now4));
+ok(now4.repeats < 11 && now4.oddFirst < 17, '4 players: twice in a row ' + now4.repeats + '% (at random ' + before4.repeats + '%), imposter first ' + now4.oddFirst + '% (at random ' + before4.oddFirst + '%)');
 ok(now4.shares.every(x => x > 22.5 && x < 27.5), '4 players: fair shares (' + now4.shares.join('%, ') + '%)');
 
 const now8 = play(8, R, 3);
 ok(now8.repeats < 5 && now8.shares.every(x => x > 10.5 && x < 14.5), '8 players: twice in a row ' + now8.repeats + '%, shares ' + now8.shares.join('%, ') + '%');
 
 const two = play(7, 5000, 4, { socks: 2 });
-ok(two.twiceInOne === 0, '2 odd socks: always two different people');
-ok(two.shares.every(x => x > 25 && x < 32), '2 odd socks, 7 players: fair shares (' + two.shares.join('%, ') + '%)');
-eq(G.pickOddSocks(['a', 'b', 'c'], [], 2, rng(5)).length, 1, 'never so many odd socks that fewer than 2 players know the word');
+ok(two.twiceInOne === 0, '2 imposters: always two different people');
+ok(two.shares.every(x => x > 25 && x < 32), '2 imposters, 7 players: fair shares (' + two.shares.join('%, ') + '%)');
+eq(G.pickImposters(['a', 'b', 'c'], [], 2, rng(5)).length, 1, 'never so many imposters that fewer than 2 players know the word');
 
 // a new player joining part-way is treated like everyone else (no huge backlog of "owed" turns)
 {
@@ -102,10 +102,10 @@ eq(G.pickOddSocks(['a', 'b', 'c'], [], 2, rng(5)).length, 1, 'never so many odd 
 
 // ==== clue order and points
 eq(G.clueOrder(['a', 'b', 'c', 'd'], 'c'), ['c', 'd', 'a', 'b'], 'clues go round from the starter');
-eq(G.points(['a', 'b', 'c'], ['b'], ['b'], {}), { a: 1, b: 0, c: 1 }, 'odd sock caught: everyone else 1 point');
-eq(G.points(['a', 'b', 'c'], ['b'], ['b'], { b: true }), { a: 1, b: 1, c: 1 }, 'caught but guessed the word: the odd sock gets 1 too');
-eq(G.points(['a', 'b', 'c'], ['b'], ['a'], {}), { a: 0, b: 2, c: 0 }, 'odd sock got away: 2 points');
-eq(G.points(['a', 'b', 'c', 'd', 'e', 'f'], ['b', 'e'], ['b', 'a'], {}), { a: 0, b: 0, c: 0, d: 0, e: 2, f: 0 }, 'two odd socks, one got away: 2 for them, nothing for the rest');
-eq(G.points(['a', 'b', 'c', 'd', 'e', 'f'], ['b', 'e'], ['e', 'b'], { e: true }), { a: 1, b: 0, c: 1, d: 1, e: 1, f: 1 }, 'two odd socks, both caught');
+eq(G.points(['a', 'b', 'c'], ['b'], ['b'], {}), { a: 1, b: 0, c: 1 }, 'imposter caught: everyone else 1 point');
+eq(G.points(['a', 'b', 'c'], ['b'], ['b'], { b: true }), { a: 1, b: 1, c: 1 }, 'caught but guessed the word: the imposter gets 1 too');
+eq(G.points(['a', 'b', 'c'], ['b'], ['a'], {}), { a: 0, b: 2, c: 0 }, 'imposter got away: 2 points');
+eq(G.points(['a', 'b', 'c', 'd', 'e', 'f'], ['b', 'e'], ['b', 'a'], {}), { a: 0, b: 0, c: 0, d: 0, e: 2, f: 0 }, 'two imposters, one got away: 2 for them, nothing for the rest');
+eq(G.points(['a', 'b', 'c', 'd', 'e', 'f'], ['b', 'e'], ['e', 'b'], { e: true }), { a: 1, b: 0, c: 1, d: 1, e: 1, f: 1 }, 'two imposters, both caught');
 
 done();

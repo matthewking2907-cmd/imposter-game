@@ -1,9 +1,9 @@
-// Odd Sock's words, by topic. One line per word:   'Word|emoji|level|hint;hint;hint'
+// Imposter Game's words, by topic. One line per word:   'Word|emoji|level|hint;hint;hint'
 //   level 1: Kids (things a 5-year-old knows), level 2: Everyone (harder; shown when "Everyone" is chosen)
-//   hints: one is shown to the odd sock at random. Each should fit the word but fit other words too, so it helps the
-//   odd sock blend in without handing them the answer. Never use the word itself (tests/t_game.js checks).
+//   hints: one is shown to the imposter at random. Each should fit the word but fit other words too, so it helps the
+//   imposter blend in without handing them the answer. Never use the word itself (tests/t_game.js checks).
 // Emoji: only ones phones have had since 2020 (Unicode 13 or older), so every family phone shows them.
-window.ODD_SOCK_WORDS = [
+window.IMPOSTER_WORDS = [
   { id: 'animals', label: 'Animals', icon: '🐾', words: [
     'Dog|🐶|1|best friend;walks;wagging',
     'Cat|🐱|1|whiskers;naps in the sun;independent',

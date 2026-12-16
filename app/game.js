@@ -1,18 +1,18 @@
-// Odd Sock's rules: who is the odd sock, who gives the first clue, which word and hint, and the points.
+// Imposter Game's rules: who is the imposter, who gives the first clue, which word and hint, and the points.
 // No page code here, so tests/t_game.js can run the same rules in Node (and play thousands of rounds to check them).
 (function(root){
   'use strict';
 
   /* How the picks are weighted. Everyone starts with a weight of 1; a pick is random in proportion to the weights.
-     Why not "never twice in a row" or "the odd sock never goes first"? Because each player knows their own card:
-     with 3 players, if the last odd sock could never be picked again, the other two would each know exactly who it
-     is. So repeats and odd-sock starts stay possible, just much rarer than plain chance. */
+     Why not "never twice in a row" or "the imposter never goes first"? Because each player knows their own card:
+     with 3 players, if the last imposter could never be picked again, the other two would each know exactly who it
+     is. So repeats and imposter starts stay possible, just much rarer than plain chance. */
   const TUNING = {
-    repeatOnce: 0.3,    // the last round's odd sock: under a third as likely as anyone else
-    repeatTwice: 0.1,   // the odd sock in each of the last two rounds: a tenth of that again (three in a row: rare)
-    droughtRounds: 2,   // not the odd sock for more than 2 rounds per player...
+    repeatOnce: 0.3,    // the last round's imposter: under a third as likely as anyone else
+    repeatTwice: 0.1,   // the imposter in each of the last two rounds: a tenth of that again (three in a row: rare)
+    droughtRounds: 2,   // not the imposter for more than 2 rounds per player...
     droughtBoost: 1.5,  // ...half as likely again, so nobody waits for ever
-    oddFirst: 0.5,      // the odd sock gives the first clue half as often as anyone else
+    oddFirst: 0.5,      // the imposter gives the first clue half as often as anyone else
     starterAgain: 0.5   // last round's first clue-giver: half as likely to start again
   };
 
@@ -31,7 +31,7 @@
       let w = 1;
       const inLast = !!(last && last.odd.indexOf(id) >= 0), inBefore = !!(before && before.odd.indexOf(id) >= 0);
       if(inLast) w *= inBefore ? TUNING.repeatOnce * TUNING.repeatTwice : TUNING.repeatOnce;
-      // rounds this player has played since they were last the odd sock
+      // rounds this player has played since they were last the imposter
       let since = 0;
       for(let i = history.length - 1; i >= 0; i--){
         const h = history[i];
@@ -43,8 +43,8 @@
     });
   }
 
-  // the odd sock(s) for a new round: count of them, never the same player twice in one round
-  function pickOddSocks(ids, history, count, rng){
+  // the imposter(s) for a new round: count of them, never the same player twice in one round
+  function pickImposters(ids, history, count, rng){
     rng = rng || Math.random;
     const left = ids.slice(), chosen = [];
     const n = Math.max(1, Math.min(count || 1, ids.length - 2));
@@ -70,7 +70,7 @@
     return ids.slice(i).concat(ids.slice(0, i));
   }
 
-  // every word as { id, word, emoji, level, cat, hints }; data is window.ODD_SOCK_WORDS (app/words.js)
+  // every word as { id, word, emoji, level, cat, hints }; data is window.IMPOSTER_WORDS (app/words.js)
   function allWords(data){
     const out = [];
     data.forEach(c => c.words.forEach(line => {
@@ -109,9 +109,9 @@
     return word.hints[Math.floor(rng() * word.hints.length)];
   }
 
-  /* Points for a round. odd: the odd socks; accused: who the group picked; guessed: { id: true } for a caught odd
-     sock who then guessed the word. An odd sock who got away: 2 points. Caught but guessed the word: 1 point.
-     Everyone else: 1 point each if every odd sock was caught. */
+  /* Points for a round. odd: the imposters; accused: who the group picked; guessed: { id: true } for a caught
+     imposter who then guessed the word. An imposter who got away: 2 points. Caught but guessed the word: 1 point.
+     Everyone else: 1 point each if every imposter was caught. */
   function points(ids, odd, accused, guessed){
     const p = {};
     ids.forEach(id => { p[id] = 0; });
@@ -124,7 +124,7 @@
     return p;
   }
 
-  const api = { TUNING, weighted, oddWeights, pickOddSocks, pickStarter, clueOrder, allWords, pool, pickWord, pickHint, points };
+  const api = { TUNING, weighted, oddWeights, pickImposters, pickStarter, clueOrder, allWords, pool, pickWord, pickHint, points };
   if(typeof module !== 'undefined' && module.exports) module.exports = api;
-  else root.OddSock = api;
+  else root.ImposterGame = api;
 })(typeof window !== 'undefined' ? window : globalThis);

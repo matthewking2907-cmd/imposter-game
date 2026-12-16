@@ -46,7 +46,7 @@ const { ok, eq, done, serve, launch, shot, PHONE, TABLET } = require('./_env');
     ok(new Set(avatars).size === 3, 'each has their own picture (' + avatars.join(' ') + ')');
     await page.fill('.add input', 'amy'); await page.press('.add input', 'Enter');
     ok((await page.textContent('.players + .add + .err')).indexOf('Amy is already playing') >= 0 && (await page.$$('.players li')).length === 3, 'no two players with the same name');
-    ok(await page.isDisabled('[data-act="odd"][data-v="2"]'), 'two odd socks needs 6 players');
+    ok(await page.isDisabled('[data-act="odd"][data-v="2"]'), 'two imposters needs 6 players');
     ok(await page.isEnabled('[data-act="start"]'), 'Play ready');
     ok(await noSideScroll(page), 'setup: no sideways scrolling at 390px');
     await shot(page, 'phone-light-setup');
@@ -56,9 +56,9 @@ const { ok, eq, done, serve, launch, shot, PHONE, TABLET } = require('./_env');
     await shot(page, 'phone-light-pass');
     const seen = await passRound(page, 'phone-light');
     const odd = seen.filter(s => s.kind === 'odd'), crew = seen.filter(s => s.kind === 'word');
-    ok(odd.length === 1 && crew.length === 2, 'one odd sock, two with the word (' + seen.map(s => s.who + ':' + s.kind).join(', ') + ')');
+    ok(odd.length === 1 && crew.length === 2, 'one imposter, two with the word (' + seen.map(s => s.who + ':' + s.kind).join(', ') + ')');
     ok(crew[0].word && crew[0].word === crew[1].word, 'both see the same word (' + crew[0].word + ')');
-    ok(odd[0].hint && odd[0].hint.toLowerCase().indexOf(crew[0].word.toLowerCase()) < 0, 'the odd sock gets a hint (' + odd[0].hint + ')');
+    ok(odd[0].hint && odd[0].hint.toLowerCase().indexOf(crew[0].word.toLowerCase()) < 0, 'the imposter gets a hint (' + odd[0].hint + ')');
 
     const order = await page.$$eval('.order li', l => l.map(x => x.textContent));
     ok(order.length === 3 && /starts/.test(order[0]), 'clue time: everyone in order, the first marked (' + order.join(' / ') + ')');
@@ -69,7 +69,7 @@ const { ok, eq, done, serve, launch, shot, PHONE, TABLET } = require('./_env');
     ok(await page.getAttribute('.pick:has-text("' + odd[0].who + '")', 'aria-pressed') === 'true', 'picked ' + odd[0].who);
     await shot(page, 'phone-light-vote');
     await tap(page, '[data-act="reveal"]');
-    ok(await page.isVisible('text=Caught!') && !(await page.isVisible('.answer')), 'caught: the word stays hidden while the odd sock has a guess');
+    ok(await page.isVisible('text=Caught!') && !(await page.isVisible('.answer')), 'caught: the word stays hidden while the imposter has a guess');
     await shot(page, 'phone-light-guess');
     await tap(page, '[data-act="guess"][data-v="0"]');
     ok((await page.textContent('.answer h1')) === crew[0].word, 'then the word is shown');
@@ -104,7 +104,7 @@ const { ok, eq, done, serve, launch, shot, PHONE, TABLET } = require('./_env');
     await ctx.close();
   }
 
-  // ==== settings: Kids / Everyone, topics, two odd socks with 6 players
+  // ==== settings: Kids / Everyone, topics, two imposters with 6 players
   {
     const { ctx, page } = await newPage(PHONE, 'light');
     await addPlayers(page, ['A1', 'B2', 'C3', 'D4', 'E5', 'F6']);
@@ -116,7 +116,7 @@ const { ok, eq, done, serve, launch, shot, PHONE, TABLET } = require('./_env');
     for(const c of chips) if(c !== 'animals') await page.click('.chip[data-v="' + c + '"]');
     await page.click('[data-act="start"]');
     const seen = await passRound(page);
-    ok(seen.filter(s => s.kind === 'odd').length === 2, 'two odd socks with 6 players');
+    ok(seen.filter(s => s.kind === 'odd').length === 2, 'two imposters with 6 players');
     await tap(page, '[data-act="vote"]');
     await page.click('.pick >> nth=0'); await page.click('.pick >> nth=1'); await page.click('.pick >> nth=2');
     eq(await page.$$eval('.pick[aria-pressed="true"]', p => p.length), 2, 'two picks at most (the third replaces the first)');

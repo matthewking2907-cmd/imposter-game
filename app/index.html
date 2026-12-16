@@ -168,12 +168,12 @@ p { margin: 0; }
 <script src="game.js"></script>
 <script>
 'use strict';
-const G = window.OddSock;
-const WORDS = G.allWords(window.ODD_SOCK_WORDS);
+const G = window.ImposterGame;
+const WORDS = G.allWords(window.IMPOSTER_WORDS);
 const WORD_BY_ID = Object.fromEntries(WORDS.map(w => [w.id, w]));
-const CATS = window.ODD_SOCK_WORDS.map(c => ({ id: c.id, label: c.label, icon: c.icon }));
+const CATS = window.IMPOSTER_WORDS.map(c => ({ id: c.id, label: c.label, icon: c.icon }));
 const AVATARS = ['🦊', '🐼', '🐸', '🐯', '🐨', '🐵', '🦁', '🐷', '🐰', '🐻', '🐙', '🦄', '🐲', '🐧', '🦉', '🐢', '🦖', '🐝', '🐳', '🐞', '🐮', '🦋'];
-const KEY = 'odd-sock';
+const KEY = 'odd-sock';   // the game's first name; kept so phones keep their players and scores
 const app = document.getElementById('app');
 
 // ---- saved state (this phone only)
@@ -329,7 +329,7 @@ function startRound(){
   const pool = poolNow();
   if(!pool.length){ error = 'Switch on at least one topic.'; return render(); }
   const n = S.oddCount === 2 && players.length >= 6 ? 2 : 1;
-  const odd = G.pickOddSocks(players, S.history, n);
+  const odd = G.pickImposters(players, S.history, n);
   const first = G.pickStarter(players, odd, S.history);
   const lastWord = S.history.length && S.history[S.history.length - 1].word;
   const picked = G.pickWord(pool, S.seen, lastWord && WORD_BY_ID[lastWord] ? WORD_BY_ID[lastWord].cat : null);

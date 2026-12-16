@@ -10,8 +10,9 @@ imposter, who only gets a hint. Take turns giving clues, vote for who's bluffing
 - No sign-in, no adverts, nothing sent anywhere. Works offline once opened.
 
 ## Putting it on the phones
-The `app` folder is the whole game. Put it on any web host (for example a GitHub Pages repo, like the Squishscouter
-app), open the address on each phone, and choose "Add to Home screen" / "Install app".
+The `app` folder is the whole game. On GitHub, `.github/workflows/pages.yml` publishes it to GitHub Pages on every
+push to `master` (once: Settings > Pages > Source: GitHub Actions). Open the address on each phone in Chrome and choose
+"Install app" / "Add to Home screen". Any other static host works too: upload what's inside `app`.
 
 To try it on this computer: `npx http-server app` (or any static server), then open the address it shows.
 

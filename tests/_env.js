@@ -16,7 +16,7 @@ function load(){
   delete require.cache[require.resolve(path.join(APP, 'words.js'))];
   require(path.join(APP, 'words.js'));
   const G = require(path.join(APP, 'game.js'));
-  return { G, data: window.ODD_SOCK_WORDS, words: G.allWords(window.ODD_SOCK_WORDS) };
+  return { G, data: window.IMPOSTER_WORDS, words: G.allWords(window.IMPOSTER_WORDS) };
 }
 
 // a repeatable random number generator, so a failing run can be run again

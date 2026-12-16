@@ -12,6 +12,10 @@ sees the same secret word and picture, except the imposter, who gets a hint. The
   - `words.js`: every word, one line each: `'Word|emoji|level|hint;hint;hint'`. Level 1 = Kids, 2 = Everyone.
   - `sw.js`: offline. **Bump `VERSION` when any app file changes**, or phones keep the old copy one load longer.
   - `fonts/nunito.woff2` (SIL Open Font Licence, `fonts/OFL.txt`), icons made by `node tools/make_icons.js` from `icon.svg`.
+  - Keep every path relative: GitHub Pages serves the game under `/<repo>/`, not the site root.
+- `.github/workflows/pages.yml`: publishes `app/` (and nothing else) to GitHub Pages on each push to `master`.
+- The game was first called Odd Sock. The localStorage key is still `'odd-sock'` (and the saved `oddCount`) so phones
+  keep their players and scores: don't rename them without migrating the saved data.
 - Tests: `npm test` (`node run_tests.js game` or `app`). `t_game` checks every word and plays tens of thousands of
   rounds to check the weighting against plain chance; `t_app` plays the game in Edge at 390/820px, light and dark,
   including offline. Screenshots in `tests/shots/`.

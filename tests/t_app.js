@@ -39,7 +39,7 @@ const { ok, eq, done, serve, launch, shot, PHONE, TABLET } = require('./_env');
   // ==== phone, light: a whole round
   {
     const { ctx, page } = await newPage(PHONE, 'light');
-    ok(await page.isVisible('text=Odd Sock') && await page.isDisabled('[data-act="start"]'), 'setup: Play waits for 3 players');
+    ok(await page.isVisible('text=Imposter Game') && await page.isDisabled('[data-act="start"]'), 'setup: Play waits for 3 players');
     await addPlayers(page, ['Amy', 'Ben', 'Cal']);
     eq(await page.$$eval('.players .name', n => n.map(x => x.textContent)), ['Amy', 'Ben', 'Cal'], 'three players added');
     const avatars = await page.$$eval('.players .avatar', b => b.map(x => x.textContent));

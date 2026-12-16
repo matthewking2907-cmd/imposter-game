@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Odd Sock</title>
-<meta name="description" content="A family word game: everyone gets the same secret word, except the odd sock.">
+<title>Imposter Game</title>
+<meta name="description" content="A family word game: everyone gets the same secret word, except the imposter.">
 <meta name="theme-color" content="#FFF4E0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1E1A2E" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
@@ -208,8 +208,8 @@ function render(){
 function setupView(){
   const n = S.players.length, words = poolNow().length;
   const kidsN = G.pool(WORDS, 'kids', S.cats).length, allN = G.pool(WORDS, 'all', S.cats).length;
-  return '<header class="hero"><div class="logo" aria-hidden="true">🧦</div><h1>Odd <span>Sock</span></h1>' +
-    '<p>Everyone gets the same secret word, except the odd sock. Can you spot who\'s bluffing?</p></header>' +
+  return '<header class="hero"><div class="logo" aria-hidden="true">🥸</div><h1>Imposter <span>Game</span></h1>' +
+    '<p>Everyone gets the same secret word, except the imposter. Can you spot who\'s bluffing?</p></header>' +
 
     '<section class="panel"><h2>Who\'s playing?</h2><ul class="players">' +
     S.players.map(p => '<li><button class="avatar" data-act="avatar" data-id="' + p.id + '" aria-label="Change ' + esc(p.name) + '\'s picture">' + p.avatar + '</button>' +
@@ -228,23 +228,23 @@ function setupView(){
     '</div>' + (S.cats.length < CATS.length ? '<button class="link" data-act="allcats" style="margin:10px 0 0;padding:4px 0">Switch every topic on</button>' : '') +
     '</section>' +
 
-    '<section class="panel"><h2>The odd sock</h2>' +
-    '<label class="row"><span>Give the odd sock a hint<small>A word that fits the secret word without giving it away</small></span>' +
+    '<section class="panel"><h2>The imposter</h2>' +
+    '<label class="row"><span>Give the imposter a hint<small>A word that fits the secret word without giving it away</small></span>' +
     '<span class="toggle"><input type="checkbox" data-act="hints"' + (S.hints ? ' checked' : '') + '><i></i></span></label>' +
-    '<div class="row"><span>Odd socks each round<small>Two odd socks needs 6 or more players</small></span><div class="seg small" role="group" aria-label="Odd socks each round">' +
+    '<div class="row"><span>Imposters each round<small>Two imposters need 6 or more players</small></span><div class="seg small" role="group" aria-label="Imposters each round">' +
     '<button data-act="odd" data-v="1" aria-pressed="' + (S.oddCount === 1 || n < 6) + '">1</button>' +
     '<button data-act="odd" data-v="2" aria-pressed="' + (S.oddCount === 2 && n >= 6) + '"' + (n < 6 ? ' disabled' : '') + '>2</button></div></div></section>' +
 
-    '<button class="big" data-act="start"' + (n < 3 || !words ? ' disabled' : '') + '>Play! 🧦</button>' +
+    '<button class="big" data-act="start"' + (n < 3 || !words ? ' disabled' : '') + '>Play! 🥸</button>' +
     '<p class="err" role="alert">' + esc(error) + '</p>' +
 
     '<details class="panel how"><summary>How to play</summary><ol>' +
     '<li>Pass the phone round. Everyone looks at their card on their own.</li>' +
-    '<li>Everyone sees the same secret word and picture, except the <b>odd sock</b>, who only gets a hint.</li>' +
-    '<li>Take turns to say one word or a short clue about the secret word. Not too obvious, or the odd sock will guess it!</li>' +
-    '<li>Talk it over and vote for who you think the odd sock is.</li>' +
-    '<li>Caught? The odd sock can still win a point by guessing the word.</li></ol>' +
-    '<p class="note">Points: the odd sock gets 2 for getting away, or 1 for guessing the word when caught. Everyone else gets 1 when the odd sock is caught.</p></details>' +
+    '<li>Everyone sees the same secret word and picture, except the <b>imposter</b>, who only gets a hint.</li>' +
+    '<li>Take turns to say one word or a short clue about the secret word. Not too obvious, or the imposter will guess it!</li>' +
+    '<li>Talk it over and vote for who you think the imposter is.</li>' +
+    '<li>Caught? The imposter can still win a point by guessing the word.</li></ol>' +
+    '<p class="note">Points: the imposter gets 2 for getting away, or 1 for guessing the word when caught. Everyone else gets 1 when the imposter is caught.</p></details>' +
     (Object.keys(S.scores).some(k => S.scores[k]) ? '<button class="link" data-act="resetScores">Reset the scores</button>' : '');
 }
 
@@ -264,7 +264,7 @@ function passView(r){
 function cardView(r){
   const id = r.players[r.shown], w = WORD_BY_ID[r.word], last = r.shown === r.players.length - 1;
   const inner = r.odd.indexOf(id) >= 0
-    ? '<div class="pic" aria-hidden="true">🧦</div><p class="kicker">Shh! You\'re the</p><h1>Odd Sock!</h1>' +
+    ? '<div class="pic" aria-hidden="true">🥸</div><p class="kicker">Shh! You\'re the</p><h1>Imposter!</h1>' +
       '<p class="sub">You don\'t know the secret word. Listen to everyone\'s clues and try to blend in.</p>' +
       (r.hint ? '<div class="hint"><span>Your hint</span><b>' + esc(r.hint) + '</b></div>' : '')
     : '<div class="pic" aria-hidden="true">' + w.emoji + '</div><p class="kicker">The secret word is</p><h1>' + esc(w.word) + '</h1>' +
@@ -277,14 +277,14 @@ function cluesView(r){
   return '<div class="screen"><div class="bigav" aria-hidden="true">🗣️</div><h1>Clue time!</h1>' +
     '<p class="sub">Go round in this order. Each person says one word or a short clue about the secret word.</p>' +
     '<ol class="order">' + r.order.map((id, i) => '<li>' + av(byId(id)) + esc(byId(id).name) + (i === 0 ? '<em>starts</em>' : '') + '</li>').join('') + '</ol>' +
-    '<p class="sub">Go round twice if you like. Careful: the odd sock is listening!</p>' +
+    '<p class="sub">Go round twice if you like. Careful: the imposter is listening!</p>' +
     '<button class="big" data-act="vote">Time to vote 🗳️</button><button class="link" data-act="quit">Stop this round</button></div>';
 }
 
 function voteView(r){
   const need = r.odd.length;
-  return '<div class="screen"><h1>Who\'s the odd sock?</h1>' +
-    '<p class="sub">' + (need === 1 ? 'Talk it over, then tap the person you all pick.' : 'There are 2 odd socks. Talk it over, then tap the two people you all pick.') + '</p>' +
+  return '<div class="screen"><h1>Who\'s the imposter?</h1>' +
+    '<p class="sub">' + (need === 1 ? 'Talk it over, then tap the person you all pick.' : 'There are 2 imposters. Talk it over, then tap the two people you all pick.') + '</p>' +
     '<div class="grid">' + r.players.map(id => '<button class="pick" data-act="pick" data-id="' + id + '" aria-pressed="' + (r.accused.indexOf(id) >= 0) + '">' +
       av(byId(id)) + esc(byId(id).name) + '</button>').join('') + '</div>' +
     '<button class="big" data-act="reveal"' + (r.accused.length !== need ? ' disabled' : '') + '>Reveal! 🥁</button></div>';
@@ -295,7 +295,7 @@ function revealView(r){
   const caught = r.odd.filter(id => r.accused.indexOf(id) >= 0);
   const waiting = caught.filter(id => !(id in r.guessed));
   const banner = caught.length === r.odd.length ? '<div class="banner caught">Caught! 🎉</div>'
-    : caught.length ? '<div class="banner away">One odd sock got away! 🧦💨</div>' : '<div class="banner away">The odd sock got away! 🧦💨</div>';
+    : caught.length ? '<div class="banner away">One imposter got away! 🥸💨</div>' : '<div class="banner away">The imposter got away! 🥸💨</div>';
   const socks = '<div class="socks">' + r.odd.map(id => {
     const p = byId(id), isCaught = caught.indexOf(id) >= 0;
     let more = '';
@@ -303,7 +303,7 @@ function revealView(r){
       '<div class="two"><button class="big mint" data-act="guess" data-id="' + id + '" data-v="1">✅ Got it</button><button class="big grape" data-act="guess" data-id="' + id + '" data-v="0">❌ Not quite</button></div>';
     else if(isCaught) more = '<p>' + (r.guessed[id] ? 'Guessed the word! 1 point.' : 'Didn\'t guess the word.') + '</p>';
     else more = '<p>Got away! 2 points.</p>';
-    return '<div class="sock"><div class="who">' + av(p) + esc(p.name) + ' was the odd sock</div>' + more + '</div>';
+    return '<div class="sock"><div class="who">' + av(p) + esc(p.name) + ' was the imposter</div>' + more + '</div>';
   }).join('') + '</div>';
   if(waiting.length) return '<div class="screen">' + banner + socks + '</div>';
   // everyone's answered: the word, and the points (added once)
@@ -316,7 +316,7 @@ function revealView(r){
     .map(p => '<li>' + av(p) + esc(p.name) + (r.pts[p.id] ? ' <span class="plus">+' + r.pts[p.id] + '</span>' : '') + '<span class="n">' + (S.scores[p.id] || 0) + '</span></li>').join('');
   return '<div class="screen">' + banner +
     '<div class="answer"><div class="pic" aria-hidden="true">' + w.emoji + '</div><p class="kicker">The secret word was</p><h1>' + esc(w.word) + '</h1>' +
-    (r.hint ? '<p class="sub">The odd sock\'s hint was "' + esc(r.hint) + '"</p>' : '') + '</div>' + socks +
+    (r.hint ? '<p class="sub">The imposter\'s hint was "' + esc(r.hint) + '"</p>' : '') + '</div>' + socks +
     '<section class="panel" style="margin:0"><h2>Scores</h2><ul class="scores">' + table + '</ul></section>' +
     '<button class="big" data-act="next">Next round ▶</button><button class="link" data-act="quit">Change players or words</button></div>';
 }

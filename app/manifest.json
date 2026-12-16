@@ -1,7 +1,7 @@
 {
-  "name": "Odd Sock",
-  "short_name": "Odd Sock",
-  "description": "A family word game: everyone gets the same secret word, except the odd sock.",
+  "name": "Imposter Game",
+  "short_name": "Imposter",
+  "description": "A family word game: everyone gets the same secret word, except the imposter.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -13,5 +13,5 @@
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
-  "id": "./odd-sock"
+  "id": "./imposter-game"
 }

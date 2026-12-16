@@ -1,8 +1,8 @@
-# Odd Sock: notes for Claude Code
+# Imposter Game: notes for Claude Code
 
 Matthew's family word game, made because the "imposter" web game his kids play stacks the imposter several rounds in
 a row, often makes them go first, has too few words and no child-friendly mode. Pass-and-play on one phone: everyone
-sees the same secret word and picture, except the odd sock, who gets a hint. Then clues, a vote, and a reveal.
+sees the same secret word and picture, except the imposter, who gets a hint. Then clues, a vote, and a reveal.
 
 ## Layout
 - `app/`: the whole game, no build step or libraries. Publish this folder as it is (GitHub Pages or any static host).
@@ -18,7 +18,7 @@ sees the same secret word and picture, except the odd sock, who gets a hint. The
 
 ## Rules worth knowing
 - Weighting must never make anything impossible: each player knows their own card, so with 3 players "never the same
-  odd sock twice" or "the odd sock never starts" would tell the others who it is. Make things rarer, not impossible.
+  imposter twice" or "the imposter never starts" would tell the others who it is. Make things rarer, not impossible.
 - Hints must fit the word without naming it; `t_game` fails if a hint contains the word.
 - Emoji: Unicode 13 or older only (2020), so older family phones show them.
 - Family friendly: no scary or grown-up words in Kids; nothing unkind anywhere.

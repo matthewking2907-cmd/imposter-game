@@ -81,6 +81,9 @@ p { margin: 0; }
 .seg button:disabled { opacity: .4; }
 .seg.small { flex: none; width: 128px; }
 .seg.small button { padding: 8px; }
+.setting { border-top: 2px dashed var(--line); padding-top: 14px; margin-top: 6px; }
+.setting > span { display: block; font-weight: 800; margin-bottom: 8px; }
+.setting .note { margin-top: 8px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { border: 2px solid var(--line); background: transparent; border-radius: 999px; padding: 7px 13px; font-weight: 800; font-size: 15px; color: var(--muted); }
 .chip[aria-pressed="true"] { background: var(--grape-soft); border-color: var(--grape); color: var(--ink); }
@@ -152,6 +155,7 @@ p { margin: 0; }
 .scores li + li { border-top: 2px dashed var(--line); }
 .scores .av { font-size: 26px; }
 .scores .n { margin-left: auto; font-weight: 900; font-size: 20px; }
+.scores .by { font-size: 16px; letter-spacing: 2px; background: var(--bg); border-radius: 999px; padding: 1px 8px; }
 .scores .plus { font-size: 14px; font-weight: 900; color: var(--mint); background: var(--mint-soft); border-radius: 999px; padding: 1px 8px; }
 .top { display: flex; justify-content: space-between; align-items: center; }
 .top .link { margin: 0; }
@@ -182,7 +186,7 @@ const KEY = 'odd-sock';   // the game's first name; kept so phones keep their pl
 const app = document.getElementById('app');
 
 // ---- saved state (this phone only)
-const fresh = () => ({ players: [], mode: 'kids', cats: CATS.map(c => c.id), hints: true, oddCount: 1, history: [], scores: {}, seen: [], round: null });
+const fresh = () => ({ players: [], mode: 'kids', cats: CATS.map(c => c.id), hints: true, oddCount: 1, voting: 'group', history: [], scores: {}, seen: [], round: null });
 let S = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && Array.isArray(s.players)) return Object.assign(fresh(), s); }catch(e){}
@@ -203,9 +207,10 @@ let view = '', viewAt = 0;
 function render(){
   const r = S.round;
   app.innerHTML = !r ? setupView() : r.screen === 'pass' ? passView(r) : r.screen === 'card' ? cardView(r)
-    : r.screen === 'clues' ? cluesView(r) : r.screen === 'vote' ? voteView(r) : revealView(r);
+    : r.screen === 'clues' ? cluesView(r) : r.screen === 'vote' ? voteView(r) : r.screen === 'vpass' ? votePassView(r)
+    : r.screen === 'secret' ? secretVoteView(r) : r.screen === 'voted' ? votedView(r) : revealView(r);
   // a new screen starts at the top (but ticking a setting doesn't jump the page)
-  const now = r ? r.screen + r.shown : 'setup';
+  const now = r ? r.screen + r.shown + '-' + (r.voter || 0) : 'setup';
   if(now !== view){ viewAt = view ? Date.now() : 0; view = now; window.scrollTo(0, 0); }
   wakeLock(!!r);
 }
@@ -238,7 +243,12 @@ function setupView(){
     '<span class="toggle"><input type="checkbox" data-act="hints"' + (S.hints ? ' checked' : '') + '><i></i></span></label>' +
     '<div class="row"><span>Imposters each round<small>Two imposters need 6 or more players</small></span><div class="seg small" role="group" aria-label="Imposters each round">' +
     '<button data-act="odd" data-v="1" aria-pressed="' + (S.oddCount === 1 || n < 6) + '">1</button>' +
-    '<button data-act="odd" data-v="2" aria-pressed="' + (S.oddCount === 2 && n >= 6) + '"' + (n < 6 ? ' disabled' : '') + '>2</button></div></div></section>' +
+    '<button data-act="odd" data-v="2" aria-pressed="' + (S.oddCount === 2 && n >= 6) + '"' + (n < 6 ? ' disabled' : '') + '>2</button></div></div>' +
+    '<div class="setting"><span>Voting</span><div class="seg" role="group" aria-label="Voting">' +
+    '<button data-act="voting" data-v="group" aria-pressed="' + (S.voting !== 'secret') + '">🗣️ Together</button>' +
+    '<button data-act="voting" data-v="secret" aria-pressed="' + (S.voting === 'secret') + '">🤫 Secret</button></div>' +
+    '<p class="note">' + (S.voting === 'secret' ? 'Pass the phone and everyone votes on their own. A point for each person who picks the imposter.'
+      : 'Talk it over and pick together. If you catch the imposter, everyone else gets a point.') + '</p></div></section>' +
 
     '<button class="big" data-act="start"' + (n < 3 || !words ? ' disabled' : '') + '>Play! ' + FACE + '</button>' +
     '<p class="err" role="alert">' + esc(error) + '</p>' +
@@ -247,19 +257,22 @@ function setupView(){
     '<li>Pass the phone round. Everyone looks at their card on their own.</li>' +
     '<li>Everyone sees the same secret word and picture, except the <b>imposter</b>, who only gets a hint.</li>' +
     '<li>Take turns to say one word or a short clue about the secret word. Not too obvious, or the imposter will guess it!</li>' +
-    '<li>Talk it over and vote for who you think the imposter is.</li>' +
+    (S.voting === 'secret' ? '<li>Pass the phone round again. Everyone secretly votes for who they think the imposter is.</li>'
+      : '<li>Talk it over and vote for who you think the imposter is.</li>') +
     '<li>Caught? The imposter can still win a point by guessing the word.</li></ol>' +
-    '<p class="note">Points: the imposter gets 2 for getting away, or 1 for guessing the word when caught. Everyone else gets 1 when the imposter is caught.</p></details>' +
+    '<p class="note">Points: the imposter gets 2 for getting away, or 1 for guessing the word when caught. ' +
+    (S.voting === 'secret' ? 'Everyone else gets 1 for voting for the imposter. The imposter is caught with the most votes; a tie means they got away.'
+      : 'Everyone else gets 1 when the imposter is caught.') + '</p></details>' +
     (Object.keys(S.scores).some(k => S.scores[k]) ? '<button class="link" data-act="resetScores">Reset the scores</button>' : '');
 }
 
-function dots(r){
-  return '<div class="dots" aria-hidden="true">' + r.players.map((id, i) => '<i class="' + (i < r.shown ? 'done' : i === r.shown ? 'now' : '') + '"></i>').join('') + '</div>';
+function dots(r, at){
+  return '<div class="dots" aria-hidden="true">' + r.players.map((id, i) => '<i class="' + (i < at ? 'done' : i === at ? 'now' : '') + '"></i>').join('') + '</div>';
 }
 
 function passView(r){
   const p = byId(r.players[r.shown]);
-  return '<div class="screen"><p class="step">Card ' + (r.shown + 1) + ' of ' + r.players.length + '</p>' + dots(r) +
+  return '<div class="screen"><p class="step">Card ' + (r.shown + 1) + ' of ' + r.players.length + '</p>' + dots(r, r.shown) +
     '<div class="bigav" aria-hidden="true">' + p.avatar + '</div><p class="kicker">Pass the phone to</p><h1>' + esc(p.name) + '</h1>' +
     '<p class="sub">Make sure nobody else can see the screen.</p>' +
     '<button class="big grape" data-act="show">I\'m ' + esc(p.name) + ', show me</button>' +
@@ -295,6 +308,31 @@ function voteView(r){
     '<button class="big" data-act="reveal"' + (r.accused.length !== need ? ' disabled' : '') + '>Reveal! 🥁</button></div>';
 }
 
+// secret voting: pass the phone, each person picks on their own, then everyone looks together
+function votePassView(r){
+  const p = byId(r.players[r.voter]);
+  return '<div class="screen"><p class="step">Vote ' + (r.voter + 1) + ' of ' + r.players.length + '</p>' + dots(r, r.voter) +
+    '<div class="bigav" aria-hidden="true">' + p.avatar + '</div><p class="kicker">Pass the phone to</p><h1>' + esc(p.name) + '</h1>' +
+    '<p class="sub">Time to vote in secret. Make sure nobody else can see the screen.</p>' +
+    '<button class="big grape" data-act="vshow">I\'m ' + esc(p.name) + ', let me vote</button>' +
+    '<button class="link" data-act="quit">Stop this round</button></div>';
+}
+
+function secretVoteView(r){
+  const me = r.players[r.voter], last = r.voter === r.players.length - 1;
+  return '<div class="screen"><p class="kicker">' + esc(byId(me).name) + ', who\'s the imposter?</p><h1>Your secret vote</h1>' +
+    '<p class="sub">' + (r.odd.length === 1 ? 'Tap who you think it is.' : 'There are 2 imposters. Tap one you think it is.') + ' Nobody else will see.</p>' +
+    '<div class="grid">' + r.players.filter(id => id !== me).map(id => '<button class="pick" data-act="vpick" data-id="' + id + '" aria-pressed="' + (r.pending === id) + '">' +
+      av(byId(id)) + esc(byId(id).name) + '</button>').join('') + '</div>' +
+    '<button class="big grape" data-act="cast"' + (r.pending ? '' : ' disabled') + '>' + (last ? 'That\'s my vote' : 'That\'s my vote, pass on') + '</button></div>';
+}
+
+function votedView(r){
+  return '<div class="screen"><div class="bigav" aria-hidden="true">🗳️</div><h1>Everyone\'s voted!</h1>' +
+    '<p class="sub">Put the phone where everyone can see it.</p>' +
+    '<button class="big" data-act="reveal">Reveal! 🥁</button></div>';
+}
+
 function revealView(r){
   const w = WORD_BY_ID[r.word];
   const caught = r.odd.filter(id => r.accused.indexOf(id) >= 0);
@@ -313,7 +351,7 @@ function revealView(r){
   if(waiting.length) return '<div class="screen">' + banner + socks + '</div>';
   // everyone's answered: the word, and the points (added once)
   if(!r.scored){
-    r.pts = G.points(r.players, r.odd, r.accused, r.guessed); r.scored = true;
+    r.pts = G.points(r.players, r.odd, r.accused, r.guessed, r.voting === 'secret' ? r.votes : undefined); r.scored = true;
     Object.keys(r.pts).forEach(id => { S.scores[id] = (S.scores[id] || 0) + r.pts[id]; });
     save();
   }
@@ -322,8 +360,20 @@ function revealView(r){
   return '<div class="screen">' + banner +
     '<div class="answer"><div class="pic" aria-hidden="true">' + w.emoji + '</div><p class="kicker">The secret word was</p><h1>' + esc(w.word) + '</h1>' +
     (r.hint ? '<p class="sub">The imposter\'s hint was "' + esc(r.hint) + '"</p>' : '') + '</div>' + socks +
+    (r.voting === 'secret' ? votesPanel(r) : '') +
     '<section class="panel" style="margin:0"><h2>Scores</h2><ul class="scores">' + table + '</ul></section>' +
     '<button class="big" data-act="next">Next round ▶</button><button class="link" data-act="quit">Change players or words</button></div>';
+}
+
+// who voted for whom, most votes first
+function votesPanel(r){
+  const n = G.countVotes(r.players, r.odd, r.votes).n;
+  const rows = r.players.slice().sort((a, b) => n[b] - n[a]).map(id => {
+    const by = r.players.filter(v => r.votes[v] === id).map(v => byId(v).avatar).join('');
+    return '<li>' + av(byId(id)) + esc(byId(id).name) + (by ? ' <span class="by" title="voted for by">' + by + '</span>' : '') +
+      '<span class="n">' + n[id] + '</span></li>';
+  }).join('');
+  return '<section class="panel" style="margin:0"><h2>Votes</h2><ul class="scores">' + rows + '</ul></section>';
 }
 
 // ---- a new round
@@ -342,7 +392,8 @@ function startRound(){
   S.history.push({ odd, first, players, word: picked.word.id });
   S.history = S.history.slice(-60);
   S.round = { players, odd, first, order: G.clueOrder(players, first), word: picked.word.id, hint: S.hints ? G.pickHint(picked.word) : '',
-    shown: 0, screen: 'pass', accused: [], guessed: {}, scored: false, pts: null };
+    shown: 0, screen: 'pass', accused: [], guessed: {}, scored: false, pts: null,
+    voting: S.voting === 'secret' ? 'secret' : 'group', votes: {}, voter: 0, pending: null };
   save(); render();
 }
 
@@ -352,7 +403,7 @@ app.addEventListener('click', e => {
   if(!b || b.disabled || b.tagName === 'INPUT') return;
   const act = b.dataset.act, id = b.dataset.id, v = b.dataset.v, r = S.round;
   // a quick double tap mustn't go straight past someone's card: the round's buttons wait half a second on a new screen
-  if(r && Date.now() - viewAt < 500 && ['show', 'hide', 'vote', 'reveal', 'next', 'guess'].indexOf(act) >= 0) return;
+  if(r && Date.now() - viewAt < 500 && ['show', 'hide', 'vote', 'vshow', 'cast', 'reveal', 'next', 'guess'].indexOf(act) >= 0) return;
   if(act === 'avatar'){
     const p = byId(id), used = S.players.map(x => x.avatar);
     const i = AVATARS.indexOf(p.avatar);
@@ -363,11 +414,19 @@ app.addEventListener('click', e => {
   else if(act === 'cat'){ const i = S.cats.indexOf(v); if(i >= 0) S.cats.splice(i, 1); else S.cats.push(v); }
   else if(act === 'allcats') S.cats = CATS.map(c => c.id);
   else if(act === 'odd') S.oddCount = +v;
+  else if(act === 'voting') S.voting = v;
   else if(act === 'resetScores'){ if(!confirm('Set everyone\'s score back to 0?')) return; S.scores = {}; }
   else if(act === 'start' || act === 'next') return startRound();
   else if(act === 'show') r.screen = 'card';
   else if(act === 'hide'){ r.shown++; r.screen = r.shown >= r.players.length ? 'clues' : 'pass'; }
-  else if(act === 'vote') r.screen = 'vote';
+  else if(act === 'vote') r.screen = r.voting === 'secret' ? 'vpass' : 'vote';
+  else if(act === 'vshow') r.screen = 'secret';
+  else if(act === 'vpick') r.pending = id;
+  else if(act === 'cast' && r.pending){
+    r.votes[r.players[r.voter]] = r.pending; r.pending = null; r.voter++;
+    if(r.voter < r.players.length) r.screen = 'vpass';
+    else { r.accused = G.countVotes(r.players, r.odd, r.votes).caught; r.screen = 'voted'; }
+  }
   else if(act === 'pick'){
     const i = r.accused.indexOf(id);
     if(i >= 0) r.accused.splice(i, 1);
@@ -406,8 +465,9 @@ async function wakeLock(on){
 }
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') wakeLock(!!S.round); });
 
-// a round left half-way (the page reloaded) picks up at the pass screen, never on someone's card
+// a round left half-way (the page reloaded) picks up at a pass screen, never on someone's card or secret vote
 if(S.round && S.round.screen === 'card') S.round.screen = 'pass';
+if(S.round && S.round.screen === 'secret'){ S.round.screen = 'vpass'; S.round.pending = null; }
 render();
 if('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>

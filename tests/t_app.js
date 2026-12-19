@@ -123,6 +123,48 @@ const { ok, eq, done, serve, launch, shot, PHONE, TABLET } = require('./_env');
     await ctx.close();
   }
 
+  // ==== secret voting: everyone votes on their own, a point each for spotting the imposter
+  for(const [size, scheme, name] of [[PHONE, 'light', 'phone-light'], [TABLET, 'dark', 'tablet-dark']]){
+    const { ctx, page } = await newPage(size, scheme);
+    await addPlayers(page, ['Gus', 'Hal', 'Ivy', 'Jo']);
+    await page.click('[data-act="voting"][data-v="secret"]');
+    ok(/votes on their own/.test(await page.textContent('.setting .note')), name + ': secret voting chosen');
+    if(scheme === 'light') await shot(page, name + '-setup-secret');
+    await page.click('[data-act="start"]');
+    const seen = await passRound(page);
+    const imp = seen.find(s => s.kind === 'odd').who, crew = seen.filter(s => s.kind === 'word').map(s => s.who);
+    await tap(page, '[data-act="vote"]');
+    ok((await page.textContent('.screen h1')) === 'Gus' && await page.isVisible('text=Vote 1 of 4'), name + ': pass the phone to vote, Gus first');
+    // who each person votes for: the crew all pick the imposter except the last, who picks another crew member;
+    // the imposter picks the one who got it wrong, so the imposter has the most votes alone
+    const wrong = crew[crew.length - 1], wrongPick = crew[0];
+    for(let i = 0; i < 4; i++){
+      const who = await page.textContent('.screen h1');
+      await tap(page, '[data-act="vshow"]');
+      if(i === 1){ await page.reload(); ok(await page.isVisible('[data-act="vshow"]') && (await page.textContent('.screen h1')) === who, name + ': reload in a secret vote goes back to "pass the phone to ' + who + '"'); await tap(page, '[data-act="vshow"]'); }
+      const names = await page.$$eval('.pick', p => p.map(x => x.textContent));
+      ok(names.length === 3 && !names.some(n => n.indexOf(who) >= 0), name + ': ' + who + ' can\'t vote for themselves');
+      ok(await page.isDisabled('[data-act="cast"]'), name + ': the vote waits for a pick');
+      const pick = who === imp ? wrong : who === wrong ? wrongPick : imp;
+      await page.click('.pick:has-text("' + pick + '")');
+      if(i === 0) await shot(page, name + '-secret-vote');
+      await tap(page, '[data-act="cast"]');
+    }
+    ok(await page.isVisible('text=Everyone\'s voted!'), name + ': everyone\'s voted, then reveal together');
+    await tap(page, '[data-act="reveal"]');
+    ok(await page.isVisible('text=Caught!'), name + ': most votes, caught (' + imp + ')');
+    await tap(page, '[data-act="guess"][data-v="0"]');
+    const votes = await page.$$eval('.panel:has(h2:text("Votes")) li', l => l.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
+    ok(votes.length === 4 && votes[0].indexOf(imp) >= 0 && /2$/.test(votes[0]), name + ': votes shown, most first (' + votes.join(' | ') + ')');
+    const scores = await page.$$eval('.scores li', l => l.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
+    const plus = who => scores.some(s => s.indexOf(who) >= 0 && /\+1/.test(s));
+    ok(crew.filter(c => c !== wrong).every(plus) && !plus(wrong) && !plus(imp), name + ': a point only for those who picked ' + imp + ', not ' + wrong);
+    await page.waitForTimeout(400);
+    ok(await noSideScroll(page), name + ': secret reveal, no sideways scrolling');
+    await shot(page, name + '-secret-reveal');
+    await ctx.close();
+  }
+
   // ==== offline: once loaded, it plays with no signal
   {
     const { ctx, page } = await newPage(PHONE, 'light');

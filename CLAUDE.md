@@ -27,6 +27,10 @@ sees the same secret word and picture, except the imposter, who gets a hint. The
 ## Rules worth knowing
 - Weighting must never make anything impossible: each player knows their own card, so with 3 players "never the same
   imposter twice" or "the imposter never starts" would tell the others who it is. Make things rarer, not impossible.
+- Voting is a setting. Together: the group picks, and everyone else gets a point if the imposter is caught.
+  Secret: the phone goes round again and each person votes alone (the imposter too, so the screens give nothing
+  away); a point for each vote for an imposter. An imposter is caught only with more votes than anyone else, so a
+  tie means they got away (`countVotes` in `game.js`).
 - Hints must fit the word without naming it; `t_game` fails if a hint contains the word.
 - Emoji: Unicode 13 or older only (2020), so older family phones show them.
 - Family friendly: no scary or grown-up words in Kids; nothing unkind anywhere.

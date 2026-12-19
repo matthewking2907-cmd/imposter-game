@@ -109,10 +109,22 @@
     return word.hints[Math.floor(rng() * word.hints.length)];
   }
 
-  /* Points for a round. odd: the imposters; accused: who the group picked; guessed: { id: true } for a caught
-     imposter who then guessed the word. An imposter who got away: 2 points. Caught but guessed the word: 1 point.
-     Everyone else: 1 point each if every imposter was caught. */
-  function points(ids, odd, accused, guessed){
+  /* Secret votes: votes is { voter: who they picked }, one each, the imposters' votes included (they vote too, so
+     the vote screens give nobody away). Returns how many votes each player got, and which imposters are caught:
+     an imposter is caught with more votes than anyone who isn't an imposter, so a tie at the top means they got away. */
+  function countVotes(ids, odd, votes){
+    const n = {};
+    ids.forEach(id => { n[id] = 0; });
+    Object.keys(votes).forEach(v => { if(votes[v] in n) n[votes[v]]++; });
+    const topCrew = Math.max(0, ...ids.filter(id => odd.indexOf(id) < 0).map(id => n[id]));
+    return { n, caught: odd.filter(id => n[id] > topCrew) };
+  }
+
+  /* Points for a round. odd: the imposters; accused: who was caught (the group's pick, or countVotes().caught);
+     guessed: { id: true } for a caught imposter who then guessed the word. An imposter who got away: 2 points.
+     Caught but guessed the word: 1 point. Everyone else, voting together: 1 point each if every imposter was caught.
+     Voting in secret (votes given): 1 point for each person whose own vote was for an imposter. */
+  function points(ids, odd, accused, guessed, votes){
     const p = {};
     ids.forEach(id => { p[id] = 0; });
     let allCaught = true;
@@ -120,11 +132,14 @@
       if(accused.indexOf(id) < 0){ p[id] += 2; allCaught = false; }
       else if(guessed && guessed[id]) p[id] += 1;
     });
-    if(allCaught) ids.forEach(id => { if(odd.indexOf(id) < 0) p[id] += 1; });
+    ids.forEach(id => {
+      if(odd.indexOf(id) >= 0) return;
+      if(votes ? odd.indexOf(votes[id]) >= 0 : allCaught) p[id] += 1;
+    });
     return p;
   }
 
-  const api = { TUNING, weighted, oddWeights, pickImposters, pickStarter, clueOrder, allWords, pool, pickWord, pickHint, points };
+  const api = { TUNING, weighted, oddWeights, pickImposters, pickStarter, clueOrder, allWords, pool, pickWord, pickHint, countVotes, points };
   if(typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ImposterGame = api;
 })(typeof window !== 'undefined' ? window : globalThis);

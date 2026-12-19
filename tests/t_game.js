@@ -108,4 +108,17 @@ eq(G.points(['a', 'b', 'c'], ['b'], ['a'], {}), { a: 0, b: 2, c: 0 }, 'imposter 
 eq(G.points(['a', 'b', 'c', 'd', 'e', 'f'], ['b', 'e'], ['b', 'a'], {}), { a: 0, b: 0, c: 0, d: 0, e: 2, f: 0 }, 'two imposters, one got away: 2 for them, nothing for the rest');
 eq(G.points(['a', 'b', 'c', 'd', 'e', 'f'], ['b', 'e'], ['e', 'b'], { e: true }), { a: 1, b: 0, c: 1, d: 1, e: 1, f: 1 }, 'two imposters, both caught');
 
+// ==== secret votes: everyone picks on their own
+const four = ['a', 'b', 'c', 'd'];
+eq(G.countVotes(four, ['b'], { a: 'b', b: 'c', c: 'b', d: 'a' }), { n: { a: 1, b: 2, c: 1, d: 0 }, caught: ['b'] }, 'secret: most votes for the imposter, caught');
+eq(G.countVotes(four, ['b'], { a: 'b', b: 'c', c: 'd', d: 'c' }).caught, [], 'secret: someone else got more votes, the imposter got away');
+eq(G.countVotes(four, ['b'], { a: 'b', b: 'c', c: 'b', d: 'c' }).caught, [], 'secret: a tie at the top, the imposter got away');
+eq(G.countVotes(['a', 'b', 'c', 'd', 'e', 'f'], ['b', 'e'], { a: 'b', b: 'a', c: 'e', d: 'b', e: 'c', f: 'e' }).caught, ['b', 'e'],
+  'secret, 2 imposters: both caught when each has more votes than anyone else');
+eq(G.points(four, ['b'], ['b'], {}, { a: 'b', b: 'c', c: 'b', d: 'a' }), { a: 1, b: 0, c: 1, d: 0 }, 'secret, caught: a point only for those who voted for the imposter');
+eq(G.points(four, ['b'], [], {}, { a: 'b', b: 'c', c: 'd', d: 'c' }), { a: 1, b: 2, c: 0, d: 0 }, 'secret, got away: 2 for the imposter, and still 1 for anyone who spotted them');
+eq(G.points(four, ['b'], ['b'], { b: true }, { a: 'b', b: 'c', c: 'b', d: 'b' }), { a: 1, b: 1, c: 1, d: 1 }, 'secret, caught but guessed the word: 1 for the imposter too');
+eq(G.points(['a', 'b', 'c', 'd', 'e', 'f'], ['b', 'e'], ['b'], {}, { a: 'b', b: 'a', c: 'e', d: 'b', e: 'c', f: 'a' }), { a: 1, b: 0, c: 1, d: 1, e: 2, f: 0 },
+  'secret, 2 imposters: a point for picking either one');
+
 done();

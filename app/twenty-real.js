@@ -64,7 +64,7 @@
   const flat = (x, y, rot, inner) => '<g transform="translate(' + f(x) + ' ' + f(CY + (y - 200) * TILT) + ') scale(1 ' + TILT + ') rotate(' + rot + ')">' + inner + '</g>';
   const upright = (x, y, inner) => G(x, CY + (y - 200) * TILT, 0, 1, inner);
   function wobble(cx, cy, r, waves, depth){ let s = ''; for(let i = 0; i <= 72; i++){ const a = i / 72 * Math.PI * 2, rr = r + Math.sin(a * waves) * depth; s += (i ? 'L' : 'M') + f(cx + Math.cos(a) * rr) + ' ' + f(cy + Math.sin(a) * rr); } return s + 'Z'; }
-  const TOPS = ['pepperoni', 'ham', 'sausage', 'chicken', 'mushroom', 'pineapple', 'olive', 'pepper', 'onion', 'tomato', 'jalapeno', 'sweetcorn', 'basil', 'worms', 'sprinkles', 'sprouts'];
+  const TOPS = ['pepperoni', 'ham', 'sausage', 'meatballs', 'chicken', 'mushroom', 'pineapple', 'olive', 'pepper', 'onion', 'tomato', 'jalapeno', 'sweetcorn', 'basil', 'worms', 'sprinkles', 'sprouts'];
   const SPR = ['#E8434F', '#3D8BF2', '#F7C531', '#5CC25A', '#FFFFFF', '#A774E8'];
   const top = {
     pepperoni: d => C(1.5, 3, 15.5, '#5E1209') + C(0, 0, 15.5, d.rad('pzPep', 0.42, 0.38, 0.62, [[0, '#D9573A'], [0.7, '#B3321F'], [1, '#7A180C']])) + C(-5, -4, 2.6, '#8A1A0E', { opacity: 0.7 }) + C(6, 3, 3, '#8A1A0E', { opacity: 0.7 }) + C(-1, 8, 2, '#8A1A0E', { opacity: 0.7 }) + E(-6, -8, 5, 3, '#FFFFFF', { opacity: 0.2 }),
@@ -77,6 +77,7 @@
     pepper: () => S('M-14 6 Q0 -14 14 6', '#2A7A33', 7) + S('M-10 2 Q0 -10 10 2', '#8ED07E', 1.6, { opacity: 0.7 }),
     onion: () => S('M-13 5 Q0 -15 13 5', '#7E356F', 5) + S('M-13 5 Q0 -15 13 5', '#E7BFE0', 1.4, { opacity: 0.8 }) + S('M-7 5 Q0 -5 7 5', '#B06CA3', 3),
     tomato: d => C(0, 0, 11, d.rad('pzTom', 0.4, 0.4, 0.65, [[0, '#F0614A'], [1, '#B3261A']])) + C(0, 0, 6.5, '#F28A72') + [[-2, -2], [2.5, 2], [-1, 3]].map(p => C(p[0], p[1], 1.4, '#F7E3A0')).join(''),
+    meatballs: d => C(0, 0, 11, d.rad('pzMeat', 0.35, 0.3, 0.7, [[0, '#B07A52'], [0.6, '#7A4A2E'], [1, '#4A2A18']])) + C(-3, -4, 1.6, '#C9956A', { opacity: 0.8 }) + C(4, 3, 1.2, '#3E2214'),
     jalapeno: () => C(0, 0, 9, '#2C6E22') + C(0, 0, 6, '#9CCB68') + C(0, 0, 3, '#D9E9B8') + [[-2, -1], [2, 1]].map(p => C(p[0], p[1], 1.2, '#F2EEC6')).join(''),
     sweetcorn: d => [[-8, 2], [0, -5], [7, 4]].map(p => R(p[0] - 4, p[1] - 4.5, 8, 9, d.lin('pzCorn', 0, 0, 1, 1, [[0, '#FFF0A0'], [1, '#E8B41E']]), { rx: 3.5 }) + C(p[0] - 1.5, p[1] - 2, 1.3, '#FFFFFF', { opacity: 0.6 })).join(''),
     basil: d => P('M-15 0 Q0 -14 15 0 Q0 14 -15 0 Z', d.lin('pzBasil', 0, 0, 1, 1, [[0, '#4DAA52'], [1, '#1D5E25']])) + S('M-12 0 L12 0 M-4 0 L0 -5 M4 0 L7 -4', '#7FCB7C', 1.2, { opacity: 0.7 }),
@@ -92,7 +93,7 @@
     let pz = C(200, 216, 172, '#7E3F15') + C(200, 200, 172, d.rad('pzCrust', 0.5, 0.5, 0.5, [[0.8, '#E9B567'], [0.9, '#D99142'], [1, '#A45F22']])) +
       [[60, 140], [110, 52], [300, 60], [350, 210], [290, 340], [120, 346], [44, 250]].map(p => E(p[0], p[1], 10, 5, '#8A4512', { opacity: 0.35, transform: 'rotate(' + p[0] + ' ' + p[0] + ' ' + p[1] + ')' })).join('') +
       P(wobble(200, 200, 148, 9, 4), d.rad('pzSauce', 0.45, 0.45, 0.6, [[0, '#D9502C'], [1, '#9A2812']]));
-    if(h('cheese')) pz += P(wobble(200, 200, 142, 13, 7), d.rad('pzCheese', 0.42, 0.4, 0.62, [[0, '#FFEAA6'], [0.7, '#FAD06A'], [1, '#E9AE3E']])) +
+    pz += P(wobble(200, 200, 142, 13, 7), d.rad('pzCheese', 0.42, 0.4, 0.62, [[0, '#FFEAA6'], [0.7, '#FAD06A'], [1, '#E9AE3E']])) +
       [[150, 150, 12], [250, 170, 9], [180, 260, 14], [265, 245, 10], [130, 215, 8], [215, 120, 8], [96, 180, 7], [300, 210, 8]].map(c => C(c[0], c[1], c[2], '#C47E2A', { opacity: 0.4 })).join('') +
       [[160, 120, 30, 10], [250, 280, 24, 8]].map(c => E(c[0], c[1], c[2], c[3], '#FFFFFF', { opacity: 0.22 })).join('');
     if(h('burnt')) pz += [[118, 110, 34], [292, 266, 38], [258, 92, 22], [104, 286, 26], [322, 166, 20], [40, 170, 26], [356, 290, 22], [210, 26, 24]].map(p =>

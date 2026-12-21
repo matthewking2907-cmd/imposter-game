@@ -91,6 +91,9 @@ function load(){
     if(s && Array.isArray(s.names)){
       // first version saved the challenges switched on; now it's the ones switched off, so new challenges start on
       if(Array.isArray(s.cats)){ s.off = ['pizza', 'burger', 'monster', 'icecream'].filter(id => s.cats.indexOf(id) < 0); delete s.cats; }
+      // a game saved with an item the challenge no longer has (the pizza's Melty cheese) is dropped
+      const c = s.game && T.byId(s.game.cat);
+      if(s.game && (!c || s.game.items.some(id => !c.items.some(i => i.id === id)))){ s.game = null; s.screen = 'setup'; }
       return Object.assign(fresh(), s);
     }
   }catch(e){}

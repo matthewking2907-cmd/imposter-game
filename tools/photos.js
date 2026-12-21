@@ -15,7 +15,7 @@ const ITEM_MAX = 480, BIG_MAX = 1000;
 // ---------- what to photograph
 const cats = () => require(path.join(APP, 'twenty-art.js')).CATEGORIES;
 function sheetsOf(id){
-  const p = PLAN[id], list = Object.entries(p.parts || {}).concat(Object.entries(p.items).filter(([, v]) => v));
+  const p = PLAN[id], list = Object.entries(p.parts || {}).concat(Object.entries(p.items).filter(([k, v]) => v && !(p.singles || {})[k]));
   const n = Math.ceil(list.length / 9), per = Math.ceil(list.length / n), out = [];
   for(let i = 0; i < list.length; i += per) out.push(list.slice(i, i + per));
   return out;
@@ -89,6 +89,9 @@ const PAGE = function(){
       for(let k = 0; k < 3; k++) px[i * 4 + k] = Math.max(0, Math.min(255, Math.round((px[i * 4 + k] - (1 - a) * bg[k]) / a)));
       px[i * 4 + 3] = Math.round(a * 255);
     }
+    // the outermost ring of each thing's pixels fades a little more, so no pale fringe of the old background shows
+    const al = new Uint8Array(N); for(let i = 0; i < N; i++) al[i] = px[i * 4 + 3];
+    for(let i = 0; i < N; i++) if(al[i] && nb(i).some(j => !al[j])) px[i * 4 + 3] = Math.round(al[i] * 0.45);
     ctx.putImageData(im, 0, 0); return c;
   }
   // the separate things in a picture: groups of touching pixels
@@ -168,7 +171,7 @@ const MEASURE = function(){
 
 async function browser(){
   const { serve, launch } = require(path.join(ROOT, 'tests', '_env.js'));
-  const site = await serve(), b = await launch(), page = await b.newPage();
+  const site = await serve(), b = await launch(), page = await (await b.newContext({ serviceWorkers: 'block' })).newPage();   // no offline copies: always the newest files
   await page.goto(site.url + 'twenty.html');
   await page.addScriptTag({ content: '(' + PAGE.toString() + ')()' });
   return { page, close: async () => { await b.close(); site.close(); } };
@@ -193,7 +196,7 @@ async function build(only){
     const sc = findFile(dir, 'scene');
     if(sc) put('scene', await page.evaluate(([u, m]) => window.PHOTOS.scene(u, m), [dataUrl(sc), BIG_MAX]));
     for(const k of Object.keys(p.singles || {})){ const fl = findFile(dir, k);
-      if(fl) try { put(k, await page.evaluate(([u, m]) => window.PHOTOS.single(u, m), [dataUrl(fl), BIG_MAX])); } catch(e){ say(k + ': ' + e.message.split('\n')[0]); } }
+      if(fl) try { put(k, await page.evaluate(([u, m]) => window.PHOTOS.single(u, m), [dataUrl(fl), p.items[k] ? ITEM_MAX : BIG_MAX])); } catch(e){ say(k + ': ' + e.message.split('\n')[0]); } }
     const sheets = sheetsOf(id);
     for(let i = 0; i < sheets.length; i++){
       const sh = sheets[i], fl = findFile(dir, 'sheet-' + (i + 1));

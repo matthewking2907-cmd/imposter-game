@@ -20,7 +20,7 @@
   const has = (owned, id) => owned.indexOf(id) >= 0;
 
   // ---------- pizza, from above: toppings share out spots spread over the whole pizza, so any mix looks even
-  const PIZZA_TOPS = ['pepperoni', 'ham', 'sausage', 'chicken', 'mushroom', 'pineapple', 'olive', 'pepper', 'onion', 'tomato', 'jalapeno', 'sweetcorn', 'basil', 'worms', 'sprinkles', 'sprouts'];
+  const PIZZA_TOPS = ['pepperoni', 'ham', 'sausage', 'meatballs', 'chicken', 'mushroom', 'pineapple', 'olive', 'pepper', 'onion', 'tomato', 'jalapeno', 'sweetcorn', 'basil', 'worms', 'sprinkles', 'sprouts'];
   const PIZZA_SPOTS = (() => {
     const r = seeded(11), pts = [];
     for(let tries = 0; pts.length < 54 && tries < 40000; tries++){
@@ -38,6 +38,7 @@
     pepper: () => '<path d="M-14 6 Q0 -14 14 6" fill="none" stroke="#3FA34D" stroke-width="6.5" stroke-linecap="round"/>',
     sweetcorn: () => '<rect x="-12" y="-3" width="8" height="9" rx="3.5" fill="#FFD23F" stroke="#E6B320" stroke-width="1.5"/><rect x="-3" y="-10" width="8" height="9" rx="3.5" fill="#FFD23F" stroke="#E6B320" stroke-width="1.5"/><rect x="5" y="0" width="8" height="9" rx="3.5" fill="#FFD23F" stroke="#E6B320" stroke-width="1.5"/>',
     ham: () => '<rect x="-11" y="-9" width="22" height="18" rx="4" fill="#F4A3A8" stroke="#E08890" stroke-width="2"/><path d="M-6 -3 L6 -3" stroke="#FFD0D4" stroke-width="2.5" stroke-linecap="round"/>',
+    meatballs: () => '<circle r="11" fill="#7A4A2E" stroke="#5A3420" stroke-width="2"/><circle cx="-3" cy="-4" r="3.5" fill="#9A6644"/><circle cx="4" cy="3" r="1.6" fill="#5A3420"/>',
     sausage: () => '<circle r="12" fill="#A0522D"/><circle r="8" fill="#C06A3E"/><circle cx="-3" cy="-2" r="1.8" fill="#7A3A1D"/><circle cx="3" cy="3" r="1.8" fill="#7A3A1D"/>',
     onion: () => '<path d="M-13 5 Q0 -15 13 5" fill="none" stroke="#9B4F96" stroke-width="5.5" stroke-linecap="round"/><path d="M-7 5 Q0 -6 7 5" fill="none" stroke="#C98AC4" stroke-width="3" stroke-linecap="round"/>',
     tomato: () => '<circle r="11" fill="#E8453C"/><circle r="6.5" fill="#FF8A75"/><circle cx="-2" cy="-1" r="1.5" fill="#FFE08A"/><circle cx="2.5" cy="2.5" r="1.5" fill="#FFE08A"/>',
@@ -53,7 +54,8 @@
     let b = '<circle cx="200" cy="200" r="194" fill="#C68A4E"/><circle cx="200" cy="200" r="186" fill="none" stroke="#D69C60" stroke-width="5"/>' +
       '<circle cx="200" cy="200" r="174" fill="#E5A04B"/><circle cx="200" cy="200" r="164" fill="none" stroke="#F2BD6E" stroke-width="7"/>' +
       '<path d="' + wobble(200, 200, 150, 9, 5) + '" fill="#D8432C"/>';
-    if(has(owned, 'cheese')) b += '<path d="' + wobble(200, 200, 142, 13, 7) + '" fill="#FFD866"/>' +
+    // every pizza starts with cheese on: the toppings go on top
+    b += '<path d="' + wobble(200, 200, 142, 13, 7) + '" fill="#FFD866"/>' +
       [[150, 150, 12], [250, 170, 9], [180, 260, 14], [265, 245, 10], [130, 215, 8], [215, 120, 8]].map(c => '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '" fill="#FFE7A0"/>').join('') +
       [[230, 215, 7], [160, 190, 6], [205, 290, 6]].map(c => '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '" fill="#F2B84B"/>').join('');
     if(has(owned, 'burnt')) b += [[120, 112, 30, 20], [292, 262, 34, 22], [256, 96, 20, 14], [104, 282, 24, 16], [318, 168, 18, 13], [44, 160, 18, 26], [352, 292, 16, 22], [212, 22, 24, 12], [176, 378, 22, 12]].map((p, i) =>
@@ -224,7 +226,7 @@
 
   // ---------- the categories. items: what's bid for, in the order they're listed after the game.
   const FIRST = [
-    { id: 'pizza', name: 'pizza', emoji: '🍕', draw: drawPizza, items: [['cheese', 'Melty cheese'], ['pepperoni', 'Pepperoni'], ['mushroom', 'Mushrooms'], ['pineapple', 'Pineapple'],
+    { id: 'pizza', name: 'pizza', emoji: '🍕', draw: drawPizza, items: [['meatballs', 'Meatballs'], ['pepperoni', 'Pepperoni'], ['mushroom', 'Mushrooms'], ['pineapple', 'Pineapple'],
       ['olive', 'Olives'], ['pepper', 'Green peppers'], ['sweetcorn', 'Sweetcorn'], ['basil', 'Basil leaves'],
       ['ham', 'Ham'], ['sausage', 'Sausage slices'], ['onion', 'Red onion'], ['tomato', 'Cherry tomatoes'], ['chicken', 'Chicken'], ['jalapeno', 'Jalapeños'],
       ['worms', 'Gummy worms', 'bad'], ['sprinkles', 'Sprinkles', 'bad'], ['sock', 'Smelly sock', 'bad'], ['burnt', 'Burnt bits', 'bad'], ['sprouts', 'Brussels sprouts', 'bad']] },

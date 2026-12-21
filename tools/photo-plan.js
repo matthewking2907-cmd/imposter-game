@@ -13,11 +13,11 @@ module.exports = {
     look: 'seen from directly above, ' + DAY,
     scene: 'A rustic wooden kitchen table seen from directly above, warm light, nothing on it',
     singles: {
-      base: 'A round pizza base spread with tomato sauce, no cheese and no toppings, golden crust, the whole pizza in the picture',
-      'base-cheese': 'A round cheese pizza with melted bubbling mozzarella and no other toppings, golden crust, the whole pizza in the picture',
+      base: 'A round cheese pizza with melted bubbling mozzarella and no other toppings, golden crust, the whole pizza in the picture',
+      meatballs: 'one meatball',   // its own picture, added after the sheets were made
     },
     items: {
-      cheese: 0, pepperoni: 'one round slice of pepperoni', mushroom: 'one thin slice of white mushroom', pineapple: 'one chunk of pineapple',
+      meatballs: 'one meatball', pepperoni: 'one round slice of pepperoni', mushroom: 'one thin slice of white mushroom', pineapple: 'one chunk of pineapple',
       olive: 'one sliced black olive ring', pepper: 'one strip of green pepper', sweetcorn: 'a small cluster of five sweetcorn kernels',
       basil: 'one fresh basil leaf', ham: 'one small square of ham', sausage: 'one round slice of sausage', onion: 'one ring of red onion',
       tomato: 'one cherry tomato cut in half, cut side up', chicken: 'one piece of cooked chicken', jalapeno: 'one slice of green jalapeño',

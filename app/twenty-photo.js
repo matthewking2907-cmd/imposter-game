@@ -88,21 +88,27 @@
   const union = bs => [Math.min(...bs.map(b => b[0])), Math.min(...bs.map(b => b[1])), Math.max(...bs.map(b => b[2])), Math.max(...bs.map(b => b[3]))];
 
   // ======================================== pizza: from above, on the table; toppings share out the spots
-  const TOP_SIZE = { pepperoni: 40, ham: 36, sausage: 34, chicken: 36, mushroom: 38, pineapple: 32, olive: 26, pepper: 40, onion: 38, tomato: 30, jalapeno: 28, sweetcorn: 28, basil: 36, worms: 50, sprinkles: 34, sprouts: 34 };
+  const TOP_SIZE = { meatballs: 28, pepperoni: 34, ham: 30, sausage: 30, chicken: 30, mushroom: 32, pineapple: 26, olive: 22, pepper: 34, onion: 32, tomato: 26, jalapeno: 26, sweetcorn: 26, basil: 30, worms: 42, sprinkles: 30, sprouts: 28 };
+  const SPREAD = 1.18;   // the Fun spots, spread over the photo's wider sauce
   function pizza(owned, opts){
     const { d, o } = start(owned, opts), id = 'pizza', SH = ART.SHARED;
-    const crust = o.h('cheese') && size(id, 'base-cheese') ? 'base-cheese' : 'base';
-    let b = back(id) + E(208, 212, 192, 190, '#000000', { opacity: 0.45, filter: BLUR(8) }) + img(id, crust, fit(id, crust, [4, 4, 396, 396], { mid: true }));
+    const crust = 'base';   // a cheese pizza: every pizza starts with cheese on
+    // the pizza trimmed to a circle, so nothing of the photo's background comes with it
+    // the pizza is as wide as its photo and may be a little oval (seen not quite from above): trimmed to that oval, so
+    // a shadow under it in the photo is left out, and the toppings follow its shape
+    const sz = size(id, crust), rx = 176, ry = Math.min(rx, rx * sz[1] / sz[0] * 0.97), cy = 204, sy = ry / rx;
+    d.raw('pzClip', '<clipPath id="pzClip"><ellipse cx="200" cy="' + cy + '" rx="' + rx + '" ry="' + f(ry) + '"/></clipPath>');
+    let b = back(id) + E(206, cy + 8, rx + 2, ry + 2, '#000000', { opacity: 0.5, filter: BLUR(8) }) + '<g clip-path="url(#pzClip)">' + img(id, crust, [24, cy - ry, 352, 352 * sz[1] / sz[0]]) + '</g>';
     if(o.h('burnt')) b += '<g opacity="0.85">' + [[120, 112, 30, 20], [292, 262, 34, 22], [256, 96, 20, 14], [104, 282, 24, 16], [318, 168, 18, 13], [44, 160, 18, 26], [352, 292, 16, 22], [212, 22, 24, 12], [176, 378, 22, 12]].map((p, i) =>
       E(p[0], p[1], p[2] * 1.2, p[3] * 1.2, d.rad('pzBurnt', 0.5, 0.5, 0.5, [[0, '#1A0E08', 0.95], [0.6, '#2E1A0E', 0.7], [1, '#3A2010', 0]]), { transform: 'rotate(' + (i * 37) + ' ' + p[0] + ' ' + p[1] + ')' })).join('') + '</g>';
     const tops = SH.PIZZA_TOPS.filter(x => o.h(x)), n = Math.min(SH.PIZZA_SPOTS.length, tops.length * 7);
     b += '<g filter="url(#ds1)">' + SH.PIZZA_SPOTS.slice(0, n).map((p, i) => { const top = tops[i % tops.length], s = TOP_SIZE[top] || 34;
-      return at(id, top, p[0], p[1], s, s, { rot: p[2], flip: i % 2 === 1 }); }).join('') + '</g>';
-    if(o.h('sock')) b += '<g filter="url(#ds)">' + at(id, 'sock', 252, 160, 120, 120, { rot: -32 }) + '</g>' +
+      return at(id, top, 200 + (p[0] - 200) * SPREAD, cy + (p[1] - 200) * SPREAD * sy, s, s, { rot: p[2], flip: i % 2 === 1 }); }).join('') + '</g>';
+    if(o.h('sock')) b += '<g filter="url(#ds)">' + at(id, 'sock', 252, 160, 100, 100, { rot: -32 }) + '</g>' +
       '<g filter="' + BLUR(1) + '" opacity="0.7">' + S('M300 82 q-8 -10 0 -20 t0 -20 M318 92 q-8 -10 0 -20 t0 -20 M282 76 q-8 -10 0 -20 t0 -20', '#7BB33B', 4) + '</g>';
     return finish(d, b);
   }
-  pizza.drawn = ['cheese', 'burnt'];
+  pizza.drawn = ['burnt'];
   pizza.needs = ['scene', 'base'];
 
   // ======================================== burger: the layers stacked from the side, each sinking a little into the one below

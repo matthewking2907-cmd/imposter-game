@@ -21,11 +21,11 @@ Then run `node tools/photos.js build` and look at each challenge's `check.png`.
 
 **base.png**
 
-> Realistic photograph of a round pizza base spread with tomato sauce, no cheese and no toppings, golden crust, the whole pizza in the picture, seen from directly above, soft daylight from the top left, on a plain pure white background, nothing cut off at the edges, no text.
-
-**base-cheese.png**
-
 > Realistic photograph of a round cheese pizza with melted bubbling mozzarella and no other toppings, golden crust, the whole pizza in the picture, seen from directly above, soft daylight from the top left, on a plain pure white background, nothing cut off at the edges, no text.
+
+**meatballs.png**
+
+> Realistic photograph of one meatball, seen from directly above, soft daylight from the top left, on a plain pure white background, nothing cut off at the edges, no text.
 
 **sheet-1.png** (pepperoni, mushroom, pineapple, olive, pepper, sweetcorn, basil, ham, sausage)
 
@@ -35,7 +35,7 @@ Then run `node tools/photos.js build` and look at each challenge's `check.png`.
 
 > Realistic photograph of 8 separate things, seen from directly above, soft daylight from the top left, laid out in a neat grid of 3 rows of 3 (the last row has 2), evenly spaced with plenty of empty space between them, nothing touching or overlapping and nothing cut off at the edges, on a plain pure white background. Left to right, top row first: 1) one ring of red onion; 2) one cherry tomato cut in half, cut side up; 3) one piece of cooked chicken; 4) one slice of green jalapeño; 5) one colourful gummy worm sweet; 6) a small pinch of rainbow sprinkles; 7) one old white sock with blue and red stripes at the top; 8) one Brussels sprout. Each thing on its own; no text, no labels, no numbers, nothing else.
 
-_Drawn by the game, no photo needed: cheese, burnt._
+_Drawn by the game, no photo needed: burnt._
 
 ## Burger (`photos-src/burger/`)
 

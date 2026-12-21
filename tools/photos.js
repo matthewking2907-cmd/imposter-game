@@ -26,7 +26,8 @@ function prompts(){
     'Make each photo once with an image tool, and save it in `photos-src/<challenge>/` with the file name shown (.png, .jpg or .webp).',
     'Then run `node tools/photos.js build` and look at each challenge\'s `check.png`.', '',
     '- Square pictures, as big as the tool makes them.',
-    '- A **transparent background** if the tool can do it; if not, keep the plain white background the prompt asks for.',
+    '- A **transparent background with no shadow** (remind the tool if it forgets): on white, the soft shadows it draws stay',
+    '  round the edges, and white things on white (a plate, a snowman) can\'t be cut out at all.',
     '- On a **sheet**, the things must be in the order given (left to right, top row first), apart from each other.',
     '  If a sheet comes out wrong, make it again, or make the odd one out on its own and save it as `<id>.png` (the id is in brackets).',
     '- If a white thing (a snowman, a ghost, a sock) loses its edges in check.png, make it again on a plain coloured background',
@@ -40,12 +41,12 @@ function prompts(){
     const drawn = Object.keys(p.items).filter(k => !p.items[k]);
     lines.push('**scene.png** (the background, no cut-out)', '', '> Realistic photograph: ' + p.scene + '. Square picture, no people, no text.', '');
     count++;
-    for(const [k, v] of Object.entries(p.singles || {})){ lines.push('**' + k + '.png**', '', '> Realistic photograph of ' + v[0].toLowerCase() + v.slice(1) + ', ' + p.look + ', on a plain pure white background, nothing cut off at the edges, no text.', ''); count++; }
+    for(const [k, v] of Object.entries(p.singles || {})){ lines.push('**' + k + '.png**', '', '> Realistic photograph of ' + v[0].toLowerCase() + v.slice(1) + ', ' + p.look + ', on a transparent background with no shadow (if transparent isn\'t possible, a plain pure white background), nothing cut off at the edges, no text.', ''); count++; }
     sheetsOf(ch.id).forEach((sh, i) => {
       const { cols, rows } = grid(sh.length), last = sh.length - (rows - 1) * cols;
       lines.push('**sheet-' + (i + 1) + '.png** (' + sh.map(e => e[0]).join(', ') + ')', '',
         '> Realistic photograph of ' + sh.length + ' separate things, ' + p.look + ', laid out in a neat grid' + (rows > 1 ? ' of ' + rows + ' rows of ' + cols + (last !== cols ? ' (the last row has ' + last + ')' : '') : ' in one row') +
-        ', evenly spaced with plenty of empty space between them, nothing touching or overlapping and nothing cut off at the edges, on a plain pure white background. ' +
+        ', evenly spaced with plenty of empty space between them, nothing touching or overlapping and nothing cut off at the edges, on a transparent background with no shadow (if transparent isn\'t possible, a plain pure white background). ' +
         'Left to right, top row first: ' + sh.map((e, j) => (j + 1) + ') ' + e[1]).join('; ') + '. Each thing on its own; no text, no labels, no numbers, nothing else.', '');
       count++;
     });

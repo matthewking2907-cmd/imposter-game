@@ -111,22 +111,26 @@
   pizza.drawn = ['burnt'];
   pizza.needs = ['scene', 'base'];
 
-  // ======================================== burger: the layers stacked from the side, each sinking a little into the one below
-  const LAYER = { 'base-bun': ['bun-bottom', 250, 0.12], 'base-patty': ['patty', 250, 0.2], 'base-top': ['bun-top', 254, 0], ketchup: ['ketchup', 236, 0.5], cheese: ['cheese', 262, 0.5],
-    patty2: ['patty2', 250, 0.2], bacon: ['bacon', 268, 0.45], egg: ['egg', 268, 0.45], pineapple: ['pineapple', 236, 0.45], onion: ['onion', 250, 0.45], mushroom: ['mushroom', 250, 0.45],
-    flipflop: ['flipflop', 220, 0.4], tomato: ['tomato', 250, 0.45], avocado: ['avocado', 250, 0.45], pickles: ['pickles', 250, 0.45], lettuce: ['lettuce', 282, 0.5] };
+  // ======================================== burger: the layers stacked from the side, each resting on the one below
+  /* Each layer: [photo, width, how far up the next layer rests (part of this one's height), flattest it can be]. The
+     buns and patties are photographed a little from above, so the next layer covers their tops; flat things (tomato,
+     egg) photographed from above are squashed into ovals, as they'd look from the side. */
+  const LAYER = { 'base-bun': ['bun-bottom', 250, 0.42], 'base-patty': ['patty', 250, 0.5], 'base-top': ['bun-top', 254, 0], patty2: ['patty2', 250, 0.5],
+    ketchup: ['ketchup', 236, 0.5, 0.08], cheese: ['cheese', 262, 0.38, 0.24], bacon: ['bacon', 268, 0.5, 0.13], egg: ['egg', 268, 0.5, 0.15], pineapple: ['pineapple', 236, 0.5, 0.12],
+    onion: ['onion', 250, 0.5, 0.12], mushroom: ['mushroom', 250, 0.5, 0.12], flipflop: ['flipflop', 220, 0.5, 0.12], tomato: ['tomato', 250, 0.5, 0.13],
+    avocado: ['avocado', 250, 0.5, 0.12], pickles: ['pickles', 250, 0.5, 0.11], lettuce: ['lettuce', 282, 0.45, 0.16] };
   function burger(owned, opts){
     const { d, o } = start(owned, opts), id = 'burger', h = o.h;
     const photo = l => LAYER[l][0] === 'patty2' && !size(id, 'patty2') ? 'patty' : LAYER[l][0];
-    const layers = ART.SHARED.BURGER.filter(l => l.indexOf('base') === 0 || h(l)), bottom = 340;
-    let y = bottom, stack = '';
-    layers.forEach(l => { const p = photo(l), [, w, sink] = LAYER[l], sz = size(id, p), hh = w * sz[1] / sz[0];
+    const layers = ART.SHARED.BURGER.filter(l => l.indexOf('base') === 0 || h(l)), bottom = 334;
+    let y = bottom, stack = '', top = bottom;
+    layers.forEach(l => { const p = photo(l), [, w, up, flat] = LAYER[l], sz = size(id, p), hh = w * Math.min(sz[1] / sz[0], flat || 9);
       const burnt = h('burnt') && (p === 'patty' || p === 'patty2') ? darker(d) : '';
-      stack += img(id, p, [200 - w / 2, y - hh * (1 - sink), w, hh], { filter: burnt }); y -= hh * (1 - sink); });
-    const flag = h('flag'), fries = h('fries'), top = y - (flag ? 60 : 0), s = top < 20 ? (bottom - 20) / (bottom - top) : 1;
-    if(flag) stack = at(id, 'flag', 214, y - 16, 70, 90) + stack;   // behind the top bun, so its stick goes in
-    let b = back(id) + (size(id, 'plate') ? img(id, 'plate', fit(id, 'plate', [26, 300, 374, 384])) : E(200, 352, 176, 22, '#F4F4F4'));
-    if(h('burnt')) stack += '<g filter="' + BLUR(6) + '" opacity="0.55">' + [[170, y - 20, 20], [214, y - 46, 26], [190, y - 80, 22]].map(c => C(c[0], c[1], c[2], '#55504C')).join('') + '</g>';
+      stack += img(id, p, [200 - w / 2, y - hh, w, hh], { filter: burnt }); top = y - hh; y -= hh * up; });
+    const flag = h('flag'), fries = h('fries'), high = top - (flag ? 50 : 0), s = high < 16 ? (bottom - 16) / (bottom - high) : 1;
+    if(flag) stack = at(id, 'flag', 214, top + 4, 70, 90) + stack;   // behind the top bun, so its stick goes in
+    let b = back(id) + (size(id, 'plate') ? img(id, 'plate', fit(id, 'plate', [16, 236, 384, 398])) : E(200, 352, 176, 22, '#F4F4F4'));
+    if(h('burnt')) stack += '<g filter="' + BLUR(6) + '" opacity="0.55">' + [[170, top - 6, 20], [214, top - 34, 26], [190, top - 66, 22]].map(c => C(c[0], c[1], c[2], '#55504C')).join('') + '</g>';
     b += '<g filter="url(#ds)" transform="translate(' + (fries ? -30 : 0) + ' 0) translate(200 ' + bottom + ') scale(' + f(s * 100) / 100 + ') translate(-200 -' + bottom + ')">' + stack + '</g>';
     if(fries) b += '<g filter="url(#ds)">' + img(id, 'fries', fit(id, 'fries', [290, 220, 390, 366])) + '</g>';
     if(h('fly')) b += S('M40 150 C20 120 80 100 70 130 C62 152 100 150 96 116', '#3A3F4B', 2, { stroke_dasharray: '4 6', opacity: 0.6 }) + at(id, 'fly', 104, 100, 40, 40, { rot: -10 });

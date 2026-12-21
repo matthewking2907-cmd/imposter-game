@@ -69,7 +69,16 @@ const PAGE = function(){
   function cutBg(c){
     const W = c.width, H = c.height, ctx = c.getContext('2d'), im = ctx.getImageData(0, 0, W, H), px = im.data, N = W * H;
     const border = []; for(let x = 0; x < W; x++){ border.push(x, x + (H - 1) * W); } for(let y = 0; y < H; y++){ border.push(y * W, y * W + W - 1); }
-    if(border.filter(i => px[i * 4 + 3] < 200).length > border.length * 0.4) return c;   // transparent: keep it
+    if(border.filter(i => px[i * 4 + 3] < 200).length > border.length * 0.4){
+      // transparent: kept as it is, unless the tool left a see-through haze behind things: then it's laid on white, cut
+      // as a white background would be, and its own see-through parts kept too
+      if(border.filter(i => px[i * 4 + 3] >= 20 && px[i * 4 + 3] < 250).length < border.length * 0.3) return c;
+      const w = document.createElement('canvas'); w.width = W; w.height = H; const wx = w.getContext('2d');
+      wx.fillStyle = '#fff'; wx.fillRect(0, 0, W, H); wx.drawImage(c, 0, 0);
+      const cut = cutBg(w), cd = cut.getContext('2d'), ci = cd.getImageData(0, 0, W, H);
+      for(let i = 0; i < N; i++) ci.data[i * 4 + 3] = Math.min(ci.data[i * 4 + 3], px[i * 4 + 3] < 20 ? 0 : 255);
+      cd.putImageData(ci, 0, 0); return cut;
+    }
     const med = k => { const v = border.map(i => px[i * 4 + k]).sort((a, b) => a - b); return v[v.length >> 1]; }, bg = [med(0), med(1), med(2)];
     const dist = i => Math.max(Math.abs(px[i * 4] - bg[0]), Math.abs(px[i * 4 + 1] - bg[1]), Math.abs(px[i * 4 + 2] - bg[2]));
     const T = 34, out = new Uint8Array(N), st = [];
@@ -143,7 +152,10 @@ const PAGE = function(){
   window.PHOTOS = {
     async find(url){ const c = cutBg(scaled(await load(url), 1600)); return blobs(c).map(b => [b.x0, b.y0, b.x1, b.y1, b.n]); },
     async scene(url, max){ const c = scaled(await load(url), max); return { url: c.toDataURL('image/webp', 0.82), w: c.width, h: c.height }; },
-    async single(url, max){ const c = cutBg(scaled(await load(url), 1600)), b = blobs(c); if(!b.length) throw new Error('nothing in the picture'); return crop(c, b, max); },
+    // one thing: the biggest piece, and the pieces of some size or touching it (stray specks left out)
+    async single(url, max){ const c = cutBg(scaled(await load(url), 1600)), b = blobs(c); if(!b.length) throw new Error('nothing in the picture');
+      const L = b.reduce((p, q) => q.n > p.n ? q : p), m = Math.max(L.x1 - L.x0, L.y1 - L.y0) * 0.02;
+      return crop(c, b.filter(q => q === L || (q.n > L.n * 0.02 && q.x0 < L.x1 + m && q.x1 > L.x0 - m && q.y0 < L.y1 + m && q.y1 > L.y0 - m)), max); },
     async sheet(url, n, cols, max){
       const c = cutBg(scaled(await load(url), 1600)), b = blobs(c), g = arrange(b, n, cols);
       if(g.length !== n || g.some(x => !x.length)) throw new Error('found ' + b.length + ' separate things, could not sort them into ' + n);

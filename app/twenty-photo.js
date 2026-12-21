@@ -199,7 +199,7 @@
   const OWN = { pizza, burger, icecream, monster };
   // a challenge has Photo pictures once its background is in; anything missing is drawn (scenes) or the whole
   // picture is Real (the four above, which need every photo they use)
-  function has(id){ return !!(PH[id] && PH[id].files && PH[id].files.scene); }
+  function has(id){ return !!(PH[id] && PH[id].files && PH[id].files.scene) && (!OWN[id] || OWN[id].needs.every(p => size(id, p))); }
   function draw(id, owned, opts){
     const own = OWN[id];
     if(!has(id) || (own && !own.needs.every(p => size(id, p))) || (own && owned.some(i => own.drawn.indexOf(i) < 0 && !size(id, i) && !(i === 'patty2' && size(id, 'patty'))))) return RL.REAL[id](owned, opts);

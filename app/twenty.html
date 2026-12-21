@@ -63,12 +63,15 @@
   .item .pic { width: 150px; }
 }
 @media (prefers-reduced-motion: reduce) { .note-logo { animation: none; } }
+.row.pics { flex-wrap: wrap; } .row.pics > span { flex: 1 1 100%; } .row.pics .seg.small { width: 100%; }   /* the Pictures choice, under its note */
 </style>
 </head>
 <body>
 <div class="wrap" id="app" aria-live="polite"></div>
 <script src="twenty-art.js"></script>
 <script src="twenty-real.js"></script>
+<script src="twenty-photos.js"></script>
+<script src="twenty-photo.js"></script>
 <script src="twenty.js"></script>
 <script>
 'use strict';
@@ -103,6 +106,12 @@ let amount = 1, error = '', nextName = 0;
 const name = i => esc(S.names[i]);
 const dot = i => '<span class="swatch" style="background:' + TINT[i] + '"></span>';
 const draw = (c, owned, tint) => T.drawIn(c, S.style, owned, { tint });
+// Photo pictures show up as a choice once there are photos for at least one challenge (tools/photos.js)
+const photoCount = () => T.PHOTO ? T.CATEGORIES.filter(c => T.PHOTO.has(c.id)).length : 0;
+const styles = () => [['fun', 'Fun'], ['real', 'Real']].concat(photoCount() ? [['photo', 'Photo']] : []);
+const style = () => styles().some(s => s[0] === S.style) ? S.style : 'real';
+const styleNote = () => ({ fun: 'Fun: bright and cartoony, for younger players', real: 'Real: drawn with light, shadows and depth, for older players',
+  photo: 'Photo: real photos, put together by the game' + (photoCount() < T.CATEGORIES.length ? ' (' + photoCount() + ' of ' + T.CATEGORIES.length + ' challenges so far: the others are Real)' : '') })[S.style === 'fun' ? 'fun' : style()];
 const picture = (g, i, extra) => '<div class="pic">' + draw(T.byId(g.cat), extra || g.owned[i], TINT[i]) + '</div>';
 const cat = g => T.byId(g.cat);
 // which challenges can be drawn: everyday ones unless switched off; seasonal ones in their season, unless changed
@@ -138,9 +147,8 @@ function setupView(){
     '<h3>Seasonal</h3><p class="note" style="margin:0 0 10px">These switch on by themselves at the right time of year.</p>' +
     Object.keys(T.SEASONS).map(k => { const cs = T.CATEGORIES.filter(c => c.season === k); if(!cs.length) return '';
       return '<p class="season">' + esc(T.SEASONS[k].name) + (inSeason(cs[0]) ? ' <span class="now">now!</span>' : '') + '</p><div class="chips">' + cs.map(chip).join('') + '</div>'; }).join('') +
-    '<div class="row" style="margin-top:12px"><span>Pictures<small>' + (S.style === 'real' ? 'Real: drawn with light, shadows and depth, for older players' : 'Fun: bright and cartoony, for younger players') + '</small></span>' +
-    '<div class="seg small" role="group" aria-label="Pictures"><button data-act="style" data-v="fun" aria-pressed="' + (S.style !== 'real') + '">Fun</button>' +
-    '<button data-act="style" data-v="real" aria-pressed="' + (S.style === 'real') + '">Real</button></div></div>' +
+    '<div class="row pics" style="margin-top:12px"><span>Pictures<small>' + styleNote() + '</small></span>' +
+    '<div class="seg small" role="group" aria-label="Pictures">' + styles().map(s => '<button data-act="style" data-v="' + s[0] + '" aria-pressed="' + (style() === s[0]) + '">' + s[1] + '</button>').join('') + '</div></div>' +
     '<label class="row" style="margin-top:10px"><span>Allow passing<small>Whoever starts an item can pass once, and the other player has to start instead</small></span>' +
     '<span class="toggle"><input type="checkbox" data-act="passing"' + (S.passing ? ' checked' : '') + '><i></i></span></label>' +
     '<label class="row"><span>Bad items<small>' + T.BAD_PER_GAME + ' of the ' + T.PER_GAME + ' items are ones nobody wants, like a smelly sock on the pizza. Someone still has to take them!</small></span>' +
@@ -222,6 +230,7 @@ function startGame(){
   const recent = Array.isArray(S.recent[pick]) ? S.recent[pick] : [];
   S.game = T.newGame(pick, { passing: S.passing, first: S.first, bad: S.bad, recent });
   S.recent[pick] = [S.game.items].concat(recent).slice(0, T.REMEMBER);
+  if(S.style === 'photo' && T.PHOTO) T.PHOTO.files(pick).forEach(u => fetch(u).catch(() => {}));   // all its photos now, for no signal later
   S.first = 1 - S.first; S.last = pick; S.best = null; S.screen = 'intro'; amount = 1;
   save(); render();
 }
@@ -234,7 +243,7 @@ app.addEventListener('click', e => {
   // a quick double tap mustn't carry on to the next item or into a bid: these buttons wait a moment on a new screen
   if(Date.now() - viewAt < 450 && ['go', 'next', 'bid', 'letgo', 'pass', 'best'].indexOf(act) >= 0) return;
   if(act === 'fam'){ const empty = S.names[0].trim() ? (S.names[1].trim() ? nextName : 1) : 0; S.names[empty] = v; nextName = 1 - empty; }
-  else if(act === 'style'){ S.style = v === 'real' ? 'real' : 'fun'; }
+  else if(act === 'style'){ S.style = ['fun', 'real', 'photo'].indexOf(v) >= 0 ? v : 'fun'; }
   else if(act === 'cat'){ const c = T.byId(v); if(c.season) S.seasonal[v] = !isOn(c); else { const i = S.off.indexOf(v); if(i >= 0) S.off.splice(i, 1); else S.off.push(v); } }
   else if(act === 'start') return startGame();
   else if(act === 'go') S.screen = 'bid';

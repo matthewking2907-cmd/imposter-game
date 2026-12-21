@@ -290,7 +290,15 @@
   ART.CATEGORIES.forEach(c => { if(!REAL[c.id]) REAL[c.id] = c.parts ? fromFun(c.id, CFG[c.id]) : wholeFun(c.id, CFG[c.id] || { back: o => R(0, 0, 400, 400, o.V('#C9D3DE', 0.2)) }); });
   /*@@REAL@@*/
 
-  const api = { REAL, shade };
+  // for the Photo pictures (twenty-photo.js): the drawing kit, and the Real drawing of any one part of a scene
+  const partsOf = id => ART.CATEGORIES.find(c => c.id === id).parts;
+  const kit = { defs, mat, svg, relight, natural, shade, key, R, C, E, P, S, G, BLUR, CFG,
+    item(id, i, o, fo){ const cfg = CFG[id] || {}, own = cfg.items && cfg.items[i.id], s = own ? own(o, fo) : relight(i.draw(fo), o);
+      return i.z > -5 && !(own && own.flat) ? '<g filter="url(#ds)">' + s + '</g>' : s; },
+    base(id, o, fo){ const cfg = CFG[id] || {}; return '<g filter="url(#ds)">' + (cfg.base ? cfg.base(o, fo) : relight(partsOf(id).base(fo), o)) + '</g>'; },
+    back(id, o, fo){ const cfg = CFG[id] || {}, p = partsOf(id); return cfg.back ? cfg.back(o, fo) : R(0, 0, 400, 400, o.V(natural(p.bg), 0.15)) + (p.back ? relight(p.back(fo), o) : ''); },
+    vignette: d => R(0, 0, 400, 400, d.rad('vignette', 0.35, 0.3, 0.85, [[0, '#FFFFFF', 0.1], [0.6, '#000000', 0], [1, '#000000', 0.3]])) };
+  const api = { REAL, kit, shade };
   if(typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TwentyReal = api;
 })(typeof window !== 'undefined' ? window : globalThis);

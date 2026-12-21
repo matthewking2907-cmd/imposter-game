@@ -1,2 +1,4 @@
 node_modules/
 tests/shots/
+# the full-size photos for the $20 Challenge stay on this computer: their cut-outs in app/photos/ are what ships
+photos-src/*/

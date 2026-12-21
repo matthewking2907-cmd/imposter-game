@@ -1,7 +1,7 @@
 // Viral Gamesbox's service worker: keeps the game's files so it plays with no signal. Opens from the saved copy straight
 // away and fetches a fresh one in the background for next time. Change VERSION when the files change.
-const VERSION = 'gamesbox-8';
-const FILES = ['./', './index.html', './common.css', './imposter.html', './game.js', './words.js', './twenty.html', './twenty-art.js', './twenty-real.js', './twenty.js', './manifest.json', './face.svg', './icon.svg', './icon-192.png', './icon-512.png',
+const VERSION = 'gamesbox-9';
+const FILES = ['./', './index.html', './common.css', './imposter.html', './game.js', './words.js', './twenty.html', './twenty-art.js', './twenty-real.js', './twenty-photos.js', './twenty-photo.js', './twenty.js', './manifest.json', './face.svg', './icon.svg', './icon-192.png', './icon-512.png',
   './apple-touch-icon.png', './fonts/nunito.woff2'];
 
 self.addEventListener('install', (event) => {

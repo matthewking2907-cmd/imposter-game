@@ -1,6 +1,7 @@
 // The Viral Gamesbox home page and the $20 Challenge in Microsoft Edge: whole games at phone (390px) and tablet (820px)
 // widths, light and dark. Screenshots land in tests/shots/.
 const { ok, eq, done, serve, launch, shot, rng, PHONE, TABLET } = require('./_env');
+const fs = require('fs'), path = require('path');
 
 (async () => {
   const site = await serve(), browser = await launch();
@@ -189,6 +190,43 @@ const { ok, eq, done, serve, launch, shot, rng, PHONE, TABLET } = require('./_en
     await shot(page, name + '-twenty-real-bid');
     await page.reload();
     ok(/id="ds"/.test(await page.innerHTML('.side .pic')), name + ': still Real after a reload');
+    await ctx.close();
+  }
+
+  // ==== Photo pictures: offered only once a challenge has photos; here with stand-in photos of the castle
+  {
+    const { ctx, page } = await newPage(PHONE, 'light', 'twenty.html');
+    const count = await page.evaluate(() => window.Twenty.CATEGORIES.filter(c => window.Twenty.PHOTO.has(c.id)).length);
+    ok(!!(await page.$('[data-act="style"][data-v="photo"]')) === count > 0, 'Photo pictures offered only when there are photos (' + count + ' challenges have them)');
+    await ctx.close();
+  }
+  const plan = require(path.join(__dirname, '..', 'tools', 'photo-plan.js')).castle, png = fs.readFileSync(path.join(__dirname, '..', 'app', 'icon-192.png'));
+  const files = { scene: [192, 192], base: [192, 192] }, items = Object.keys(plan.items);
+  items.filter(k => plan.items[k]).forEach(k => { files[k] = [192, 192]; });
+  const stand = { castle: { files, layout: { base: [[136, 156, 264, 338]], items: Object.fromEntries(items.map((k, n) => [k, [[20 + (n * 23) % 300, 30 + (n * 37) % 260, 80 + (n * 23) % 300, 90 + (n * 37) % 260]]])) } } };
+  for(const [size, scheme, name] of [[PHONE, 'light', 'phone-light'], [TABLET, 'dark', 'tablet-dark']]){
+    const ctx = await browser.newContext({ viewport: size, colorScheme: scheme, hasTouch: true, isMobile: size.width < 600, serviceWorkers: 'block' });
+    const page = await ctx.newPage(), asked = new Set();
+    page.on('pageerror', e => errors.push(e.message));
+    await ctx.route('**/twenty-photos.js', r => r.fulfill({ contentType: 'text/javascript', body: 'window.TwentyPhotos = ' + JSON.stringify(stand) + ';' }));
+    await ctx.route('**/photos/**', r => { asked.add(new URL(r.request().url()).pathname); return r.fulfill({ contentType: 'image/png', body: png }); });
+    await page.goto(site.url + 'twenty.html');
+    const ids = await page.evaluate(() => window.Twenty.CATEGORIES.map(c => c.id));
+    await page.evaluate(ids => localStorage.setItem('gamesbox-twenty', JSON.stringify({ names: ['Ivy', 'Jo'], off: ids.filter(id => id !== 'castle'), seasonal: Object.fromEntries(ids.map(id => [id, false])) })), ids);
+    await page.reload();
+    await page.click('[data-act="style"][data-v="photo"]');
+    ok(await page.getAttribute('[data-act="style"][data-v="photo"]', 'aria-pressed') === 'true' && /Photo: .*1 of \d+ challenges/.test(await page.textContent('.row small')), name + ': Photo pictures chosen, and it says how many challenges have them');
+    ok(await noSideScroll(page), name + ': Fun, Real and Photo fit without sideways scrolling');
+    if(name === 'phone-light') await shot(page, name + '-twenty-photo-setup');
+    await page.click('[data-act="start"]');
+    ok(/photos\/castle\/scene\.webp/.test(await page.innerHTML('.intro .pic')), name + ': the challenge is shown with its photos');
+    await tap(page, '[data-act="go"]');
+    for(let k = 0; k < 4; k++){ await tap(page, '[data-act="bid"]'); if(await page.isVisible('[data-act="letgo"]')) await tap(page, '[data-act="letgo"]'); await tap(page, '[data-act="next"]'); }
+    ok((await page.$$eval('.side .pic svg', l => l.filter(x => /<image /.test(x.outerHTML)).length)) === 2, name + ': both builds made of photos');
+    ok(Object.keys(files).every(k => asked.has('/photos/castle/' + k + '.webp')), name + ': every castle photo fetched at the start (for no signal later)');
+    await shot(page, name + '-twenty-photo-bid');
+    await page.reload();
+    ok(/photos\/castle\//.test(await page.innerHTML('.side .pic')), name + ': still Photo after a reload');
     await ctx.close();
   }
 

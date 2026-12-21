@@ -913,7 +913,9 @@
   MORE.forEach(c => { delete c.add; });
   const CATEGORIES = FIRST.concat(MORE);
 
-  const api = { CATEGORIES, SEASONS, shade };
+  // for the Photo pictures (twenty-photo.js), which put photos where these pictures put things
+  const SHARED = { PIZZA_SPOTS, PIZZA_TOPS, BURGER: BURGER.map(l => l.id) };
+  const api = { CATEGORIES, SEASONS, SHARED, shade };
   if(typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TwentyArt = api;
 })(typeof window !== 'undefined' ? window : globalThis);

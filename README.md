@@ -15,7 +15,21 @@ Family party games for one phone. No sign-in, no adverts, nothing sent anywhere,
   ships to movie night. The seasonal ones (Santa's sleigh, the Christmas tree, a Halloween pumpkin) switch on by
   themselves at the right time of year. Each challenge has more items than one game uses, so playing it again brings new
   ones, and a setting mixes in bad items (a smelly sock on the pizza) that someone still has to take. Pictures come
-  in two styles: Fun (bright and cartoony) for younger players, and Real (light, shadows and depth) for older ones.
+  in three styles: Fun (bright and cartoony) for younger players, Real (light, shadows and depth) for older ones, and
+  Photo (real photos, put together by the game into one picture) for challenges that have their photos.
+
+## Photos for the $20 Challenge
+The Photo pictures are built in the game from cut-out photos, one of each thing; no AI in the app. The photos are made
+once, with any image tool:
+1. `node tools/photos.js prompts` writes `photos-src/PROMPTS.md`: every photo to make, its file name and its prompt.
+   Several small things share one picture (a "sheet"), so it is about 95 pictures for all 24 challenges.
+2. Save each one in `photos-src/<challenge>/` under the name shown.
+3. `node tools/photos.js build` cuts them out into `app/photos/`, lists them in `app/twenty-photos.js`, and draws
+   `photos-src/<challenge>/check.png` (every cut-out, and the challenge built with all its items) to look over.
+4. Play it with Pictures: Photo, then commit `app/photos/` and `app/twenty-photos.js`. The full-size photos in
+   `photos-src/` are not committed (they are big): keep them on this computer in case a challenge needs building again.
+
+A challenge shows up as Photo once it has its background photo; anything still missing is drawn as in Real.
 
 ## Putting it on the phones
 The `app` folder is the whole thing. On GitHub, `.github/workflows/pages.yml` publishes it to GitHub Pages on every

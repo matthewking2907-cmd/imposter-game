@@ -35,6 +35,45 @@ for(const c of T.CATEGORIES){
   ok(!flat.length && !bad && !clash.length, c.name + ': Real pictures, every item shows, 200 random mixes complete' + (flat.length ? ' (not ' + flat.join(', ') + ')' : '') + (clash.length ? ' (gradient names clash: ' + clash.map(g => g.match(/id="([^"]+)"/)[1]).join(', ') + ')' : ''));
 }
 
+// ==== the Photo pictures: the plan of what to photograph covers every item, and with a stand-in list of photos every
+// challenge puts each photo in, draws the rest, and falls back to Real where it can't do without a missing photo
+{
+  const PLAN = require(path.join(__dirname, '..', 'tools', 'photo-plan.js')), P = T.PHOTO;
+  const fake = {};
+  for(const c of T.CATEGORIES){
+    const p = PLAN[c.id], ids = c.items.map(i => i.id);
+    if(!p){ ok(false, c.name + ': has a photo plan'); continue; }
+    eq(Object.keys(p.items).sort(), ids.slice().sort(), c.name + ': the photo plan lists every item');
+    const files = { scene: [900, 900] };
+    Object.keys(p.singles || {}).concat(Object.keys(p.parts || {}), ids.filter(id => p.items[id])).forEach((k, n) => { files[k] = [120 + n * 7, 90 + (n * 13) % 60]; });
+    fake[c.id] = { files };
+    if(c.parts) fake[c.id].layout = { base: [[110, 120, 290, 340]], items: Object.fromEntries(ids.map((id, n) => [id, n % 3 ? [[20 + n * 17, 30 + n * 11, 80 + n * 17, 90 + n * 11]] : [[30, 40, 90, 100], [300, 60, 360, 120]]])) };
+  }
+  P.use(fake);
+  for(const c of T.CATEGORIES){
+    const p = PLAN[c.id], ids = c.items.map(i => i.id), photos = ids.filter(id => p.items[id]);
+    const all = T.drawIn(c, 'photo', ids, { tint: '#4CC3A5' });
+    const missing = photos.filter(id => all.indexOf('href="photos/' + c.id + '/' + id + '.webp"') < 0);
+    const r = rng(c.id.length * 17);
+    let bad = 0;
+    for(let k = 0; k < 200; k++){ const own = ids.filter(() => r() < 0.5); const s = T.drawIn(c, 'photo', own, { tint: '#B48CFF' }); if(/NaN|undefined|Infinity/.test(s) || !/^<svg[\s\S]*<\/svg>$/.test(s) || s.indexOf('photos/' + c.id + '/scene.webp') < 0) bad++; }
+    const a2 = T.drawIn(c, 'photo', ids, { tint: '#B48CFF' });
+    const defs = sv => (sv.match(/<(linearGradient|radialGradient|filter) id="[^"]+"[\s\S]*?<\/(?:linearGradient|radialGradient|filter)>/g) || []);
+    const clash = defs(all).filter(g => { const id = g.match(/id="([^"]+)"/)[1]; const other = defs(a2).find(x => x.indexOf('id="' + id + '"') >= 0); return other && other !== g; });
+    ok(!missing.length && !bad && !clash.length, c.name + ': Photo pictures, every photo in, 200 random mixes complete' + (missing.length ? ' (no photo of ' + missing.join(', ') + ')' : '') + (clash.length ? ' (names clash: ' + clash.length + ')' : ''));
+    // a photo not made yet
+    const gone = photos[0], keep = fake[c.id].files[gone];
+    delete fake[c.id].files[gone]; P.use(fake);
+    const s = T.drawIn(c, 'photo', [gone], { tint: '#4CC3A5' });
+    if(c.parts) ok(s.indexOf('/' + gone + '.webp') < 0 && s !== T.drawIn(c, 'photo', [], { tint: '#4CC3A5' }), c.name + ': with no photo of ' + gone + ', it is drawn instead');
+    else ok(s === T.REAL[c.id]([gone], { tint: '#4CC3A5' }) && T.drawIn(c, 'photo', [photos[1]], {}).indexOf('<image') >= 0, c.name + ': with no photo of ' + gone + ', that picture is Real (others still Photo)');
+    fake[c.id].files[gone] = keep; P.use(fake);
+  }
+  delete fake.castle; P.use(fake);
+  ok(!P.has('castle') && T.drawIn(T.byId('castle'), 'photo', ['dragon'], {}) === T.REAL.castle(['dragon'], {}), 'a challenge with no photos yet: Photo pictures are Real');
+  P.use(require(path.join(__dirname, '..', 'app', 'twenty-photos.js')));
+}
+
 // ==== which items a game uses
 {
   const r = rng(5);

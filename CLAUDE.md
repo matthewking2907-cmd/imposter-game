@@ -29,6 +29,15 @@ background: here each build is drawn as one whole picture. More games will follo
     their own where needed, and `CFG` replaces any part that doesn't re-light well (cut-outs in the background colour,
     cartoon faces). New items need nothing extra unless they look wrong in Real: check both styles. Gradient names in
     Real include the player's colour when they use it (`t_twenty` checks), since both builds share a page.
+  - A third style, Photo (`twenty-photo.js`): real photos, cut out and put together by the game, no AI in the app.
+    The photos are made once by Matthew with an image tool from `photos-src/PROMPTS.md`; `tools/photo-plan.js` says
+    what to photograph for each challenge (0 = drawn: effects like snow, glow, crumbs), and `node tools/photos.js build`
+    cuts them into `app/photos/<challenge>/<id>.webp` and writes `app/twenty-photos.js` (sizes, and where each scene
+    item goes, measured from its Fun drawing). In scenes each photo sits in its item's Fun spot; pizza, burger, ice
+    cream and monster have their own code. Fine-tune spots per challenge in `TUNE` (or `MONSTER`) once real photos
+    are in, and look at `photos-src/<challenge>/check.png`. New items need a line in the plan (`t_twenty` checks).
+    `node tools/photos.js fake <dir>` makes stand-in photos from the Real drawings to test the steps: never commit
+    those. Full-size photos in `photos-src/` aren't committed.
   - `face.svg`: the imposter (a sly bandit in a brim hat and bandana mask), used instead of an emoji so every phone
     shows the same face. `node tools/make_icons.js` builds `icon.svg` and the PNG icons from it.
   - `sw.js`: offline. **Bump `VERSION` when any app file changes, and list new files in `FILES`**, or phones keep

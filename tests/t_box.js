@@ -96,7 +96,7 @@ const { ok, eq, done, serve, launch, shot, rng, PHONE, TABLET } = require('./_en
     const items = await playGame(page, name === 'phone-light' ? '' : name, rng(name.length));
     ok(await page.isVisible('text=Ta-da!'), name + ': all items gone, the builds are shown');
     const chips = await page.$$eval('.build li', l => l.map(x => x.textContent));
-    const want = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('gamesbox-twenty')); return window.Twenty.byId(s.game.cat).items.length; });
+    const want = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('gamesbox-twenty')); return s.game.items.length; });
     ok(chips.length === want, name + ': all ' + want + ' items in the two builds (' + chips.join(', ') + ')');
     const left = await page.$$eval('.build .left', l => l.map(x => +x.textContent.match(/\d+/)[0]));
     const spent = await page.$$eval('.build', b => b.map(x => [...x.querySelectorAll('li i')].reduce((s, i) => s + +i.textContent.slice(1), 0)));
@@ -147,6 +147,30 @@ const { ok, eq, done, serve, launch, shot, rng, PHONE, TABLET } = require('./_en
     await tap(page, '[data-act="pass"]');
     ok(/Cal passed, so Dee has to start/.test(await page.textContent('.say')) && !(await page.isVisible('[data-act="pass"]')), 'then Dee has to start, no passing back');
     await shot(page, 'phone-light-twenty-passed');
+    await ctx.close();
+  }
+
+  // ==== bad items on, and the same challenge again brings fresh items
+  {
+    const { ctx, page } = await newPage(PHONE, 'light', 'twenty.html');
+    const ids = await page.evaluate(() => window.Twenty.CATEGORIES.map(c => c.id));
+    await page.evaluate(ids => localStorage.setItem('gamesbox-twenty', JSON.stringify({ names: ['Eve', 'Fin'], off: ids.filter(id => id !== 'pizza'), seasonal: Object.fromEntries(ids.map(id => [id, false])) })), ids);
+    await page.reload();
+    await page.check('[data-act="bad"]');
+    await page.click('[data-act="start"]');
+    ok(/10 items to bid for, and 2 of them are bad/.test(await page.textContent('.intro .sub')), 'bad items on: the intro says 2 are bad');
+    const game = () => page.evaluate(() => JSON.parse(localStorage.getItem('gamesbox-twenty')).game.items);
+    const first = await game();
+    await tap(page, '[data-act="go"]');
+    await playGame(page, '', rng(4));
+    eq(await page.$$eval('.build li.bad', l => l.length), 2, 'the 2 bad items are marked in the builds');
+    await shot(page, 'phone-light-twenty-bad');
+    await tap(page, '[data-act="best"][data-v="0"]');
+    await tap(page, '[data-act="start"]');
+    const second = await game();
+    const good = await page.evaluate(() => window.Twenty.byId('pizza').items.filter(i => !i.bad).map(i => i.id));
+    const fresh = good.filter(id => first.indexOf(id) < 0);
+    ok(fresh.length === 6 && fresh.every(id => second.indexOf(id) >= 0), 'pizza again: all ' + fresh.length + ' items left out last time come up (' + second.join(', ') + ')');
     await ctx.close();
   }
 

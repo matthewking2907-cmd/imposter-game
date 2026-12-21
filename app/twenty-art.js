@@ -1,6 +1,6 @@
 // The $20 Challenge's pictures: every category, drawn so any mix of won items makes one proper picture.
 // No page code here (the tests draw them in Node). twenty.js has the bidding rules.
-// A category: { id, name, an (say "an"), emoji, season (only for seasonal ones), items: [{ id, name }],
+// A category: { id, name, an (say "an"), emoji, season (only for seasonal ones), items: [{ id, name, bad }],
 //   draw(owned, { tint }) -> one SVG picture }. Items are drawn in their list order, whatever order they were won in.
 (function(root){
   'use strict';
@@ -20,7 +20,7 @@
   const has = (owned, id) => owned.indexOf(id) >= 0;
 
   // ---------- pizza, from above: toppings share out spots spread over the whole pizza, so any mix looks even
-  const PIZZA_TOPS = ['pepperoni', 'mushroom', 'pineapple', 'olive', 'pepper', 'sweetcorn', 'basil', 'worms', 'sprinkles'];
+  const PIZZA_TOPS = ['pepperoni', 'ham', 'sausage', 'chicken', 'mushroom', 'pineapple', 'olive', 'pepper', 'onion', 'tomato', 'jalapeno', 'sweetcorn', 'basil', 'worms', 'sprinkles', 'sprouts'];
   const PIZZA_SPOTS = (() => {
     const r = seeded(11), pts = [];
     for(let tries = 0; pts.length < 54 && tries < 40000; tries++){
@@ -37,6 +37,13 @@
     olive: () => '<circle r="8.5" fill="none" stroke="#2F2A2A" stroke-width="6"/>',
     pepper: () => '<path d="M-14 6 Q0 -14 14 6" fill="none" stroke="#3FA34D" stroke-width="6.5" stroke-linecap="round"/>',
     sweetcorn: () => '<rect x="-12" y="-3" width="8" height="9" rx="3.5" fill="#FFD23F" stroke="#E6B320" stroke-width="1.5"/><rect x="-3" y="-10" width="8" height="9" rx="3.5" fill="#FFD23F" stroke="#E6B320" stroke-width="1.5"/><rect x="5" y="0" width="8" height="9" rx="3.5" fill="#FFD23F" stroke="#E6B320" stroke-width="1.5"/>',
+    ham: () => '<rect x="-11" y="-9" width="22" height="18" rx="4" fill="#F4A3A8" stroke="#E08890" stroke-width="2"/><path d="M-6 -3 L6 -3" stroke="#FFD0D4" stroke-width="2.5" stroke-linecap="round"/>',
+    sausage: () => '<circle r="12" fill="#A0522D"/><circle r="8" fill="#C06A3E"/><circle cx="-3" cy="-2" r="1.8" fill="#7A3A1D"/><circle cx="3" cy="3" r="1.8" fill="#7A3A1D"/>',
+    onion: () => '<path d="M-13 5 Q0 -15 13 5" fill="none" stroke="#9B4F96" stroke-width="5.5" stroke-linecap="round"/><path d="M-7 5 Q0 -6 7 5" fill="none" stroke="#C98AC4" stroke-width="3" stroke-linecap="round"/>',
+    tomato: () => '<circle r="11" fill="#E8453C"/><circle r="6.5" fill="#FF8A75"/><circle cx="-2" cy="-1" r="1.5" fill="#FFE08A"/><circle cx="2.5" cy="2.5" r="1.5" fill="#FFE08A"/>',
+    chicken: () => '<path d="M-12 -6 Q-6 -12 4 -10 Q13 -8 12 2 Q10 11 0 10 Q-12 9 -13 0 Z" fill="#E8C08A" stroke="#C99A5E" stroke-width="2"/><path d="M-6 -3 L6 -5 M-5 3 L5 2" stroke="#D9AA6E" stroke-width="2" stroke-linecap="round"/>',
+    jalapeno: () => '<circle r="9" fill="#3E8E2E"/><circle r="5.5" fill="#A8D46A"/><circle cx="-2" cy="-1" r="1.3" fill="#F4F1C9"/><circle cx="2" cy="2" r="1.3" fill="#F4F1C9"/>',
+    sprouts: () => '<circle r="12" fill="#7FB13F"/><path d="M-9 -3 Q0 -10 9 -3 M-10 4 Q0 -2 10 4" fill="none" stroke="#5E8F26" stroke-width="2.5" stroke-linecap="round"/><circle cx="-3" cy="-6" r="2.2" fill="#A8D46A"/>',
     basil: () => '<path d="M-15 0 Q0 -13 15 0 Q0 13 -15 0 Z" fill="#2F9B47"/><path d="M-12 0 L12 0" stroke="#1F7A34" stroke-width="2" stroke-linecap="round"/>',
     worms: () => '<path d="M-17 4 Q-9 -9 0 1" fill="none" stroke="#FF4D6D" stroke-width="7" stroke-linecap="round"/><path d="M0 1 Q9 11 17 -3" fill="none" stroke="#FFD23F" stroke-width="7" stroke-linecap="round"/>',
     sprinkles: (k) => [[-9, -6, 30], [6, -9, -40], [-3, 6, 80], [10, 5, 10], [-12, 8, -20]].map((s, i) =>
@@ -49,10 +56,14 @@
     if(has(owned, 'cheese')) b += '<path d="' + wobble(200, 200, 142, 13, 7) + '" fill="#FFD866"/>' +
       [[150, 150, 12], [250, 170, 9], [180, 260, 14], [265, 245, 10], [130, 215, 8], [215, 120, 8]].map(c => '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '" fill="#FFE7A0"/>').join('') +
       [[230, 215, 7], [160, 190, 6], [205, 290, 6]].map(c => '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '" fill="#F2B84B"/>').join('');
-    PIZZA_SPOTS.forEach((p, i) => {
-      const top = PIZZA_TOPS[i % PIZZA_TOPS.length];
-      if(has(owned, top)) b += at(p[0], p[1], p[2], pizzaTop[top](i));
-    });
+    if(has(owned, 'burnt')) b += [[120, 112, 30, 20], [292, 262, 34, 22], [256, 96, 20, 14], [104, 282, 24, 16], [318, 168, 18, 13], [44, 160, 18, 26], [352, 292, 16, 22], [212, 22, 24, 12], [176, 378, 22, 12]].map((p, i) =>
+      '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="' + p[2] + '" ry="' + p[3] + '" fill="#3A2418" opacity=".85" transform="rotate(' + (i * 37) + ' ' + p[0] + ' ' + p[1] + ')"/>').join('');
+    // the toppings won share out the spots, up to 7 each
+    const tops = PIZZA_TOPS.filter(t => has(owned, t)), n = Math.min(PIZZA_SPOTS.length, tops.length * 7);
+    PIZZA_SPOTS.slice(0, n).forEach((p, i) => { const top = tops[i % tops.length]; b += at(p[0], p[1], p[2], pizzaTop[top](i)); });
+    if(has(owned, 'sock')) b += at(250, 150, -32, '<path d="M-16 -46 L16 -46 L16 8 Q16 26 36 28 Q54 30 52 46 Q50 62 32 62 L0 62 Q-16 62 -16 42 Z" fill="#FFFFFF" stroke="#B9C2D3" stroke-width="3" stroke-linejoin="round"/>' +
+      '<rect x="-16" y="-46" width="32" height="10" fill="#4DA3FF"/><rect x="-16" y="-30" width="32" height="6" fill="#E63946"/><circle cx="34" cy="46" r="7" fill="#FFE7C2" stroke="#B9C2D3" stroke-width="2"/>') +
+      '<path d="M300 82 q-8 -10 0 -20 t0 -20 M318 92 q-8 -10 0 -20 t0 -20 M282 76 q-8 -10 0 -20 t0 -20" fill="none" stroke="#7BB33B" stroke-width="4" stroke-linecap="round"/>';
     return svg('#FFE7C2', b);
   }
   // a circle with a gentle wave round its edge
@@ -67,25 +78,32 @@
 
   // ---------- burger, from the side: layers stack in a fixed order, and a tall one shrinks to fit
   const BUN = '#E9A24C', BUN_LIGHT = '#F6C57D';
-  function patty(y, h){
-    return '<rect x="68" y="' + y + '" width="264" height="' + h + '" rx="16" fill="#6E3B1F"/>' +
-      '<path d="M84 ' + (y + 9) + ' Q200 ' + (y + 3) + ' 316 ' + (y + 9) + '" fill="none" stroke="#8A4C2A" stroke-width="4" stroke-linecap="round"/>' +
+  function patty(y, h, burnt){
+    return '<rect x="68" y="' + y + '" width="264" height="' + h + '" rx="16" fill="' + (burnt ? '#24160F' : '#6E3B1F') + '"/>' +
+      '<path d="M84 ' + (y + 9) + ' Q200 ' + (y + 3) + ' 316 ' + (y + 9) + '" fill="none" stroke="' + (burnt ? '#3E2A1E' : '#8A4C2A') + '" stroke-width="4" stroke-linecap="round"/>' +
+      (burnt ? '<path d="M54 ' + (y + 6) + ' q-10 -14 0 -26 t0 -26 M346 ' + (y + 6) + ' q10 -14 0 -26 t0 -26 M40 ' + (y + 14) + ' q-8 -10 0 -20" fill="none" stroke="#9AA5B8" stroke-width="5" stroke-linecap="round" opacity=".8"/>' : '') +
       [100, 150, 205, 255, 300].map((x, i) => '<circle cx="' + x + '" cy="' + (y + h - 10 - (i % 2) * 6) + '" r="3.5" fill="#53290F"/>').join('');
   }
   const BURGER = [
     { id: 'base-bun', h: 38, draw: y => '<path d="M76 ' + y + ' L324 ' + y + ' L324 ' + (y + 24) + ' Q324 ' + (y + 38) + ' 310 ' + (y + 38) + ' L90 ' + (y + 38) + ' Q76 ' + (y + 38) + ' 76 ' + (y + 24) + ' Z" fill="' + BUN + '"/>' +
       '<rect x="76" y="' + y + '" width="248" height="7" fill="' + BUN_LIGHT + '"/>' },
-    { id: 'base-patty', h: 34, draw: y => patty(y, 34) },
+    { id: 'base-patty', h: 34, draw: (y, o) => patty(y, 34, has(o, 'burnt')) },
+    { id: 'ketchup', h: 7, draw: y => '<path d="M72 ' + y + ' L328 ' + y + ' L328 ' + (y + 6) + ' Q322 ' + (y + 20) + ' 314 ' + (y + 6) + ' L240 ' + (y + 6) + ' Q234 ' + (y + 22) + ' 228 ' + (y + 6) + ' L142 ' + (y + 6) + ' Q134 ' + (y + 18) + ' 126 ' + (y + 6) + ' L72 ' + (y + 6) + ' Z" fill="#D7261E"/>' },
     { id: 'cheese', h: 8, draw: y => '<path d="M66 ' + y + ' L334 ' + y + ' L334 ' + (y + 8) + ' L322 ' + (y + 8) + ' L316 ' + (y + 26) + ' L308 ' + (y + 8) + ' L210 ' + (y + 8) + ' L200 ' + (y + 22) + ' L190 ' + (y + 8) + ' L94 ' + (y + 8) + ' L86 ' + (y + 28) + ' L78 ' + (y + 8) + ' L66 ' + (y + 8) + ' Z" fill="#FFC632" stroke="#F0B020" stroke-width="2" stroke-linejoin="round"/>' },
-    { id: 'patty2', h: 34, draw: y => patty(y, 34) },
+    { id: 'patty2', h: 34, draw: (y, o) => patty(y, 34, has(o, 'burnt')) },
     { id: 'bacon', h: 14, draw: y => '<path d="M58 ' + (y + 4) + ' Q100 ' + (y - 4) + ' 140 ' + (y + 4) + ' T220 ' + (y + 4) + ' T300 ' + (y + 4) + ' T342 ' + (y + 2) + ' L342 ' + (y + 14) + ' Q300 ' + (y + 6) + ' 260 ' + (y + 14) + ' T180 ' + (y + 14) + ' T100 ' + (y + 14) + ' T58 ' + (y + 14) + ' Z" fill="#C9573F"/>' +
       '<path d="M62 ' + (y + 8) + ' Q100 ' + (y + 1) + ' 140 ' + (y + 8) + ' T220 ' + (y + 8) + ' T300 ' + (y + 8) + ' T338 ' + (y + 7) + '" fill="none" stroke="#F2A58E" stroke-width="3"/>' },
     { id: 'egg', h: 16, draw: y => '<path d="M54 ' + (y + 12) + ' C60 ' + (y - 2) + ' 120 ' + (y + 2) + ' 200 ' + (y + 1) + ' C280 ' + y + ' 345 ' + (y - 3) + ' 348 ' + (y + 12) + ' C330 ' + (y + 18) + ' 70 ' + (y + 19) + ' 54 ' + (y + 12) + ' Z" fill="#FFFFFF" stroke="#EDE6DA" stroke-width="2"/>' +
       '<ellipse cx="212" cy="' + (y + 8) + '" rx="30" ry="9" fill="#FFB627"/><ellipse cx="204" cy="' + (y + 5) + '" rx="9" ry="3" fill="#FFD27A"/>' },
+    { id: 'pineapple', h: 12, draw: y => '<rect x="80" y="' + y + '" width="240" height="12" rx="6" fill="#FFD54A" stroke="#E9B52A" stroke-width="2"/><path d="M110 ' + (y + 6) + ' L290 ' + (y + 6) + '" stroke="#FFE88A" stroke-width="3" stroke-linecap="round"/>' },
     { id: 'onion', h: 16, draw: y => '<rect x="74" y="' + (y + 3) + '" width="252" height="10" rx="5" fill="#F0C97A"/>' +
       [[70, -8], [330, 8], [140, 0], [260, 0]].map(o => '<ellipse cx="' + o[0] + '" cy="' + (y + 8) + '" rx="' + (o[1] ? 24 : 30) + '" ry="8" fill="none" stroke="#DFA34A" stroke-width="8" transform="rotate(' + o[1] + ' ' + o[0] + ' ' + (y + 8) + ')"/>').join('') },
+    { id: 'mushroom', h: 12, draw: y => [96, 152, 208, 264, 310].map(x => '<path d="M' + (x - 22) + ' ' + (y + 12) + ' Q' + x + ' ' + (y - 8) + ' ' + (x + 22) + ' ' + (y + 12) + ' Z" fill="#D9BC98" stroke="#9A7A58" stroke-width="2.5" stroke-linejoin="round"/>').join('') },
+    { id: 'flipflop', h: 14, draw: y => '<rect x="112" y="' + (y + 1) + '" width="180" height="12" rx="6" fill="#4DA3FF"/><rect x="112" y="' + (y + 9) + '" width="180" height="5" rx="2.5" fill="#2F7FD0"/>' +
+      '<path d="M170 ' + (y + 2) + ' Q196 ' + (y - 18) + ' 222 ' + (y + 2) + '" fill="none" stroke="#FF6FA8" stroke-width="6" stroke-linecap="round"/>' },
     { id: 'tomato', h: 14, draw: y => '<rect x="84" y="' + y + '" width="232" height="14" rx="7" fill="#E8453C"/>' +
       [112, 160, 208, 256, 296].map(x => '<ellipse cx="' + x + '" cy="' + (y + 7) + '" rx="6" ry="3" fill="#FF9A8A"/>').join('') },
+    { id: 'avocado', h: 12, draw: y => [98, 150, 202, 254, 304].map((x, i) => '<ellipse cx="' + x + '" cy="' + (y + 6) + '" rx="28" ry="7" fill="#B5D86A" stroke="#4E7A2A" stroke-width="3" transform="rotate(' + (i % 2 ? 4 : -4) + ' ' + x + ' ' + (y + 6) + ')"/>').join('') },
     { id: 'pickles', h: 10, draw: y => [[86, -8], [140, 4], [200, -4], [262, 6], [316, -6]].map(p => '<g transform="rotate(' + p[1] + ' ' + p[0] + ' ' + (y + 5) + ')"><ellipse cx="' + p[0] + '" cy="' + (y + 5) + '" rx="20" ry="6" fill="#7DAF3B"/><circle cx="' + (p[0] - 7) + '" cy="' + (y + 5) + '" r="1.6" fill="#5A8A24"/><circle cx="' + (p[0] + 6) + '" cy="' + (y + 4) + '" r="1.6" fill="#5A8A24"/></g>').join('') },
     { id: 'lettuce', h: 14, draw: y => { let d = 'M56 ' + (y + 2); for(let x = 56; x < 344; x += 24) d += ' Q' + (x + 12) + ' ' + (y + 24) + ' ' + (x + 24) + ' ' + (y + 10); return '<path d="' + d + ' L344 ' + y + ' Q200 ' + (y - 6) + ' 56 ' + (y + 2) + ' Z" fill="#6CC04A"/>' +
       '<path d="M80 ' + (y + 7) + ' Q200 ' + (y + 1) + ' 320 ' + (y + 7) + '" fill="none" stroke="#8FD86C" stroke-width="3" stroke-linecap="round"/>'; } },
@@ -99,7 +117,7 @@
     const total = layers.reduce((s, l) => s + l.h, 0), bottom = 338;
     const top = bottom - total - (flag ? 56 : 0), s = top < 24 ? (bottom - 24) / (bottom - top) : 1;
     let y = bottom, stack = '';
-    const parts = layers.map(l => { y -= l.h; return l.draw(y); });
+    const parts = layers.map(l => { y -= l.h; return l.draw(y, owned); });
     stack = parts.join('');
     if(flag) stack += '<path d="M200 ' + (y - 52) + ' L200 ' + (y + 26) + '" stroke="#C9A27A" stroke-width="5" stroke-linecap="round"/>' +
       '<path d="M202 ' + (y - 52) + ' L246 ' + (y - 40) + ' L202 ' + (y - 26) + ' Z" fill="#E63946" stroke="#C42634" stroke-width="2" stroke-linejoin="round"/>';
@@ -108,6 +126,8 @@
       '<g transform="translate(' + shift + ' 0) translate(200 ' + bottom + ') scale(' + f(s * 100) / 100 + ') translate(-200 -' + bottom + ')">' + stack + '</g>';
     if(fries) b += [[318, 250, -8], [330, 240, 4], [342, 246, 10], [354, 256, 16], [324, 262, -2], [348, 262, 8]].map(p => '<rect x="' + (p[0] - 5) + '" y="' + p[1] + '" width="10" height="64" rx="3" fill="#FFD54A" stroke="#E9B52A" stroke-width="2" transform="rotate(' + p[2] + ' ' + p[0] + ' ' + (p[1] + 64) + ')"/>').join('') +
       '<path d="M302 284 L374 284 L364 360 L312 360 Z" fill="#E63946"/><path d="M308 300 L368 300" stroke="#FFFFFF" stroke-width="5"/><circle cx="338" cy="328" r="11" fill="#FFC23D"/>';
+    if(has(owned, 'fly')) b += '<path d="M40 150 C20 120 80 100 70 130 C62 152 100 150 96 116" fill="none" stroke="#5A6070" stroke-width="2.5" stroke-dasharray="5 6" stroke-linecap="round"/>' +
+      at(102, 100, -10, '<ellipse cx="-7" cy="-9" rx="9" ry="6" fill="#DDF3FF" stroke="#9AA5B8" stroke-width="2"/><ellipse cx="7" cy="-9" rx="9" ry="6" fill="#DDF3FF" stroke="#9AA5B8" stroke-width="2"/><ellipse rx="10" ry="8" fill="#2B2340"/><circle cx="8" cy="-2" r="3.5" fill="#E63946"/>');
     return svg('#DDEFFF', b);
   }
 
@@ -118,6 +138,8 @@
     let b = '';
     if(h('wings')) b += [1, -1].map(m => '<g transform="translate(200 0) scale(' + m + ' 1) translate(-200 0)"><path d="M112 190 C80 140 40 120 18 118 C30 150 22 180 30 205 C44 196 58 200 62 214 C72 204 88 208 92 222 C98 214 106 214 112 222 Z" fill="#4B3A72"/>' +
       '<path d="M108 192 C80 160 52 140 26 124 M104 200 L50 206 M106 208 L78 216" fill="none" stroke="#6E5BA0" stroke-width="3" stroke-linecap="round"/></g>').join('');
+    if(h('balloon')) b += '<path d="M76 246 C60 200 70 150 52 106" fill="none" stroke="#9AA5B8" stroke-width="2.5"/><ellipse cx="50" cy="76" rx="26" ry="32" fill="#FF6FA8"/><ellipse cx="41" cy="64" rx="6" ry="9" fill="#FFFFFF" opacity=".5"/><path d="M45 106 L55 106 L50 98 Z" fill="#FF6FA8"/>';
+    if(h('smell')) b += '<path d="M62 330 q-12 -18 0 -36 t0 -36 M338 330 q12 -18 0 -36 t0 -36 M44 360 q-10 -14 0 -28 M356 360 q10 -14 0 -28" fill="none" stroke="#8BC34A" stroke-width="6" stroke-linecap="round" opacity=".85"/>';
     if(h('tail')) b += '<path d="M280 318 C330 330 360 318 374 282 C378 270 370 262 362 270 C352 296 330 304 290 300 Z" fill="' + dark + '"/>' +
       [[340, 312, 20], [358, 296, 50], [370, 278, 75]].map(p => at(p[0], p[1], p[2], '<path d="M-7 0 L0 -15 L7 0 Z" fill="#FFC23D"/>')).join('');
     if(h('horns')) b += [1, -1].map(m => '<g transform="translate(200 0) scale(' + m + ' 1) translate(-200 0)"><path d="M150 128 C138 100 120 84 104 66 C136 70 162 92 176 118 Z" fill="#F4E3C3" stroke="#D9C29B" stroke-width="3" stroke-linejoin="round"/></g>').join('');
@@ -132,6 +154,9 @@
     b += '<path d="M200 106 C292 106 322 182 320 252 C318 322 282 352 200 352 C118 352 82 322 80 252 C78 182 108 106 200 106 Z" fill="' + c + '"/>';
     if(h('spots')) b += [[128, 172, 14], [276, 160, 11], [112, 290, 12], [292, 288, 15], [248, 128, 8], [150, 126, 7]].map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + p[2] + '" fill="' + dark + '" opacity=".55"/>').join('');
     b += '<ellipse cx="200" cy="290" rx="74" ry="52" fill="' + light + '"/>';
+    if(h('nappy')) b += '<path d="M112 318 Q200 334 288 318 Q284 348 252 352 Q226 366 200 366 Q174 366 148 352 Q116 348 112 318 Z" fill="#FFFFFF" stroke="#D5DCE8" stroke-width="3"/><rect x="118" y="318" width="22" height="14" rx="4" fill="#4DA3FF"/><rect x="260" y="318" width="22" height="14" rx="4" fill="#4DA3FF"/>';
+    if(h('tutu')) b += (() => { let d = 'M104 300 Q200 322 296 300'; for(let x = 296; x > 104; x -= 16) d += ' L' + (x - 8) + ' ' + (338 + (x % 32 ? 4 : -2)) + ' L' + (x - 16) + ' ' + (306 + Math.round(Math.sin(x) * 2)); return '<path d="' + d + ' Z" fill="#FF9EC7" stroke="#F06BA8" stroke-width="3" stroke-linejoin="round"/>'; })();
+    if(h('badge')) b += '<path d="M188 262 L182 296 L200 290 L218 296 L212 262 Z" fill="#E63946"/>' + at(200, 304, 0, '<circle r="20" fill="#FFC23D" stroke="#E0A21C" stroke-width="3"/>') + '<path d="' + 'M200 292 L204 300 L213 301 L206 307 L208 316 L200 311 L192 316 L194 307 L187 301 L196 300 Z" fill="#FFF2B8"/>';
     // the face
     b += [165, 235].map(x => '<circle cx="' + x + '" cy="200" r="24" fill="#FFFFFF"/><circle cx="' + (x + 3) + '" cy="204" r="11" fill="#1B2541"/><circle cx="' + (x + 7) + '" cy="199" r="4" fill="#FFFFFF"/>').join('');
     if(h('eye3')) b += '<circle cx="200" cy="146" r="18" fill="#FFFFFF"/><circle cx="200" cy="149" r="8.5" fill="#1B2541"/><circle cx="203" cy="145" r="3" fill="#FFFFFF"/>';
@@ -139,6 +164,9 @@
       '<path d="M196 196 L204 196" stroke="#1B2541" stroke-width="6"/><path d="M144 192 L160 192 M216 192 L232 192" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".7"/>' +
       '<path d="M132 194 L88 186 M268 194 L312 186" stroke="#1B2541" stroke-width="6" stroke-linecap="round"/>';
     b += '<path d="M162 258 Q200 290 238 258" fill="none" stroke="#1B2541" stroke-width="7" stroke-linecap="round"/>';
+    if(h('tongue')) b += '<path d="M188 272 Q188 300 200 300 Q212 300 212 272 Z" fill="#FF6F91" stroke="#1B2541" stroke-width="3" stroke-linejoin="round"/><path d="M200 278 L200 292" stroke="#E04E75" stroke-width="2.5" stroke-linecap="round"/>';
+    if(h('plasters')) b += at(124, 160, -35, '<rect x="-22" y="-8" width="44" height="16" rx="7" fill="#F2C9A0"/><rect x="-8" y="-6" width="16" height="12" fill="#E2B184"/>') + at(124, 160, 35, '<rect x="-22" y="-8" width="44" height="16" rx="7" fill="#F2C9A0"/><rect x="-8" y="-6" width="16" height="12" fill="#E2B184"/>') +
+      at(282, 236, 20, '<rect x="-20" y="-7" width="40" height="14" rx="6" fill="#F2C9A0"/><rect x="-7" y="-5" width="14" height="10" fill="#E2B184"/>');
     if(h('fangs')) b += '<path d="M176 268 L184 288 L192 272 Z M208 272 L216 288 L224 268 Z" fill="#FFFFFF" stroke="#1B2541" stroke-width="2.5" stroke-linejoin="round"/>';
     if(h('crown')) b += '<path d="M156 116 L150 70 L176 92 L200 62 L224 92 L250 70 L244 116 Z" fill="#FFC23D" stroke="#E0A21C" stroke-width="4" stroke-linejoin="round"/>' +
       '<circle cx="200" cy="100" r="7" fill="#E63946"/><circle cx="172" cy="106" r="5" fill="#4DA3FF"/><circle cx="228" cy="106" r="5" fill="#4DA3FF"/>';
@@ -146,7 +174,7 @@
   }
 
   // ---------- ice cream: scoops stack up, toppings sit on whichever scoop is on top
-  const SCOOPS = [['choc', '#7B4A2E', '#94603F'], ['strawberry', '#FF9EB5', '#FFC2D1'], ['mint', '#A8E6CF', '#C9F2E2']];
+  const SCOOPS = [['choc', '#7B4A2E', '#94603F'], ['strawberry', '#FF9EB5', '#FFC2D1'], ['mint', '#A8E6CF', '#C9F2E2'], ['bubblegum', '#8FD3FF', '#C2E8FF']];
   function scoopPath(cx, cy, r){
     return 'M' + f(cx - r) + ' ' + f(cy) + ' C' + f(cx - r) + ' ' + f(cy - 1.32 * r) + ' ' + f(cx + r) + ' ' + f(cy - 1.32 * r) + ' ' + f(cx + r) + ' ' + f(cy) +
       ' Q' + f(cx + r * 0.85) + ' ' + f(cy + r * 0.5) + ' ' + f(cx + r * 0.55) + ' ' + f(cy + r * 0.3) + ' Q' + f(cx + r * 0.38) + ' ' + f(cy + r * 0.62) + ' ' + f(cx + r * 0.1) + ' ' + f(cy + r * 0.32) +
@@ -156,7 +184,7 @@
     const h = id => has(owned, id);
     const scoops = [['vanilla', '#FFF2CF', '#FFFAEA']].concat(SCOOPS.filter(s => h(s[0])));
     const pos = scoops.map((s, i) => ({ cx: 200 + (i % 2 ? 5 : -3) * (i ? 1 : 0), cy: 224 - i * 54, r: i ? 58 : 66, col: s[1], hi: s[2], id: s[0] }));
-    const top = pos[pos.length - 1], need = top.cy - top.r - (h('umbrella') ? 92 : h('cherry') || h('wafer') || h('flake') ? 56 : 8);
+    const top = pos[pos.length - 1], need = top.cy - top.r - (h('umbrella') ? 92 : h('cherry') || h('wafer') || h('flake') || h('cookie') || h('broccoli') ? 56 : 8);
     const bottom = 390, s = need < 14 ? (bottom - 14) / (bottom - need) : 1;
     // the cone: a waffle grid drawn edge to edge inside the triangle
     const L = t => [138 + 62 * t, 238 + 150 * t], R = t => [262 - 62 * t, 238 + 150 * t];
@@ -168,36 +196,51 @@
     if(h('umbrella')) behind += '<path d="M' + (top.cx - 8) + ' ' + (top.cy - 20) + ' L' + (top.cx - 36) + ' ' + (top.cy - top.r - 78) + '" stroke="#C9A27A" stroke-width="4" stroke-linecap="round"/>' +
       at(top.cx - 38, top.cy - top.r - 80, -14, '<path d="M-44 6 Q0 -40 44 6 Q33 -2 22 6 Q11 -2 0 6 Q-11 -2 -22 6 Q-33 -2 -44 6 Z" fill="#4DA3FF"/><path d="M0 -26 L-22 6 M0 -26 L22 6 M0 -26 L0 6" stroke="#FFFFFF" stroke-width="2.5" opacity=".8"/>');
     if(h('wafer')) behind += at(top.cx - 30, top.cy - top.r + 4, -22, '<rect x="-14" y="-46" width="28" height="70" rx="3" fill="#F2C46D" stroke="#D9A54A" stroke-width="2.5"/><path d="M-14 -30 L14 -30 M-14 -14 L14 -14 M-14 2 L14 2 M0 -46 L0 24" stroke="#D9A54A" stroke-width="2"/>');
+    if(h('cookie')) behind += at(top.cx + 2, top.cy - top.r + 2, 6, '<circle r="30" fill="#D9A15C" stroke="#B57D3C" stroke-width="3"/>' + [[-12, -10], [10, -14], [-4, 6], [14, 8], [-16, 12]].map(c => '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="4" fill="#5A2E17"/>').join(''));
     if(h('flake')) behind += at(top.cx + 30, top.cy - top.r + 6, 20, '<rect x="-10" y="-50" width="20" height="74" rx="5" fill="#8B5A2B"/><path d="M-10 -40 L10 -34 M-10 -24 L10 -18 M-10 -8 L10 -2 M-10 8 L10 14" stroke="#6B4220" stroke-width="2.5"/>');
     let body = '';
     pos.forEach((p, i) => {
       if(i === pos.length - 1) body += behind;
       body += '<path d="' + scoopPath(p.cx, p.cy, p.r) + '" fill="' + p.col + '"/><path d="M' + f(p.cx - p.r * 0.62) + ' ' + f(p.cy - p.r * 0.5) + ' Q' + f(p.cx - p.r * 0.4) + ' ' + f(p.cy - p.r * 0.86) + ' ' + f(p.cx) + ' ' + f(p.cy - p.r * 0.92) + '" fill="none" stroke="' + p.hi + '" stroke-width="7" stroke-linecap="round"/>';
       if(p.id === 'mint') body += [[-30, -20, 20], [14, -36, -30], [26, -6, 60], [-8, 4, 0], [-40, 6, -50], [36, -28, 10]].map(c => at(p.cx + c[0], p.cy + c[1], c[2], '<rect x="-4" y="-2.5" width="8" height="5" rx="1.5" fill="#4A2C1A"/>')).join('');
+      if(h('peas')) body += [[-30, -24], [-6, -40], [20, -38], [38, -18], [-16, -6], [10, -16], [-40, 2]].map(c => '<circle cx="' + f(p.cx + c[0]) + '" cy="' + f(p.cy + c[1]) + '" r="5" fill="#6DBE45" stroke="#4E9A2E" stroke-width="1.5"/>').join('');
       if(h('sprinkles')) body += [[-34, -30], [-12, -44], [12, -46], [32, -34], [-22, -12], [4, -22], [26, -14], [42, -10], [-44, -8]].map((c, k) => at(p.cx + c[0], p.cy + c[1], (k * 47 + i * 30) % 180, '<rect x="-4.5" y="-1.8" width="9" height="3.6" rx="1.8" fill="' + SPRINKLE[(k + i) % SPRINKLE.length] + '"/>')).join('');
     });
     if(h('sauce')) body += '<path d="M' + f(top.cx - top.r * 0.96) + ' ' + f(top.cy - top.r * 0.32) + ' C' + f(top.cx - top.r * 0.9) + ' ' + f(top.cy - top.r * 1.3) + ' ' + f(top.cx + top.r * 0.9) + ' ' + f(top.cy - top.r * 1.3) + ' ' + f(top.cx + top.r * 0.96) + ' ' + f(top.cy - top.r * 0.32) +
       ' Q' + f(top.cx + top.r * 0.86) + ' ' + f(top.cy + 6) + ' ' + f(top.cx + top.r * 0.72) + ' ' + f(top.cy - top.r * 0.2) + ' Q' + f(top.cx + top.r * 0.5) + ' ' + f(top.cy - top.r * 0.3) + ' ' + f(top.cx + top.r * 0.32) + ' ' + f(top.cy - top.r * 0.22) +
       ' Q' + f(top.cx + top.r * 0.2) + ' ' + f(top.cy + top.r * 0.35) + ' ' + f(top.cx + top.r * 0.02) + ' ' + f(top.cy - top.r * 0.18) + ' Q' + f(top.cx - top.r * 0.3) + ' ' + f(top.cy - top.r * 0.34) + ' ' + f(top.cx - top.r * 0.5) + ' ' + f(top.cy - top.r * 0.22) +
       ' Q' + f(top.cx - top.r * 0.66) + ' ' + f(top.cy + top.r * 0.2) + ' ' + f(top.cx - top.r * 0.8) + ' ' + f(top.cy - top.r * 0.22) + ' Z" fill="#5A2E17"/>';
+    if(h('buttons')) body += [[-34, -6], [-4, -16], [28, -4]].map(c => '<circle cx="' + f(pos[0].cx + c[0]) + '" cy="' + f(pos[0].cy + c[1]) + '" r="10" fill="#6B3E22"/><circle cx="' + f(pos[0].cx + c[0] - 2) + '" cy="' + f(pos[0].cy + c[1] - 2) + '" r="5" fill="#8A5734"/>').join('');
+    if(h('marshmallows')) body += [[-48, -26, '#FFFFFF', 20], [44, -30, '#FFC2D1', -14], [-20, 10, '#FFC2D1', 8]].map(m => at(top.cx + m[0], top.cy + m[1], m[3], '<rect x="-9" y="-8" width="18" height="16" rx="5" fill="' + m[2] + '" stroke="#E8D6DC" stroke-width="2"/>')).join('');
     if(h('bears')) body += [[pos[0].cx - 58, pos[0].cy + 2, '#FF4D6D', -16], [pos[0].cx + 56, pos[0].cy - 4, '#7ED957', 14], [top.cx + (pos.length > 1 ? -50 : 34), top.cy - (pos.length > 1 ? 10 : 46), '#FF9F1C', pos.length > 1 ? -10 : 18]].map(g => at(g[0], g[1], g[3],
       '<circle cx="-7" cy="-16" r="5" fill="' + g[2] + '"/><circle cx="7" cy="-16" r="5" fill="' + g[2] + '"/><circle cy="-10" r="9" fill="' + g[2] + '"/><ellipse cy="6" rx="10" ry="12" fill="' + g[2] + '"/><circle cx="-3" cy="-11" r="1.6" fill="#1B2541"/><circle cx="3" cy="-11" r="1.6" fill="#1B2541"/><ellipse cx="-3" cy="2" rx="3" ry="2" fill="#FFFFFF" opacity=".5"/>')).join('');
     if(h('cherry')) body += '<path d="M' + (top.cx + 6) + ' ' + f(top.cy - top.r * 0.98 - 22) + ' Q' + (top.cx + 12) + ' ' + f(top.cy - top.r - 44) + ' ' + (top.cx + 28) + ' ' + f(top.cy - top.r - 50) + '" fill="none" stroke="#4D7A2A" stroke-width="4" stroke-linecap="round"/>' +
       '<circle cx="' + (top.cx + 4) + '" cy="' + f(top.cy - top.r * 0.98 - 8) + '" r="17" fill="#E0202F"/><circle cx="' + (top.cx - 2) + '" cy="' + f(top.cy - top.r * 0.98 - 14) + '" r="5" fill="#FF7A84"/>';
+    if(h('broccoli')) body += at(top.cx - 30, top.cy - top.r - 10, -14, '<rect x="-6" y="0" width="12" height="30" rx="5" fill="#A8D46A"/><circle cx="-14" cy="-4" r="14" fill="#4E9A2E"/><circle cx="14" cy="-4" r="14" fill="#4E9A2E"/><circle cy="-16" r="16" fill="#5DAE38"/><circle cx="-4" cy="-20" r="5" fill="#7CC757"/>');
+    if(h('melt')) body += '<path d="M120 392 Q118 376 160 374 Q200 368 240 374 Q284 376 280 392 Z" fill="' + top.col + '"/>' +
+      pos.map(p => '<path d="M' + f(p.cx - p.r * 0.7) + ' ' + f(p.cy + p.r * 0.25) + ' q-4 ' + f(p.r * 0.5) + ' 4 ' + f(p.r * 0.5) + ' q6 0 4 ' + f(-p.r * 0.5) + ' Z M' + f(p.cx + p.r * 0.6) + ' ' + f(p.cy + p.r * 0.25) + ' q-4 ' + f(p.r * 0.7) + ' 4 ' + f(p.r * 0.7) + ' q6 0 4 ' + f(-p.r * 0.7) + ' Z" fill="' + p.col + '"/>').join('');
     return svg('#FFE6EE', cone.replace(/^/, '<g transform="translate(200 ' + bottom + ') scale(' + f(s * 100) / 100 + ') translate(-200 -' + bottom + ')">') + body + '</g>');
   }
 
   // ---------- the categories. items: what's bid for, in the order they're listed after the game.
   const FIRST = [
     { id: 'pizza', name: 'pizza', emoji: '🍕', draw: drawPizza, items: [['cheese', 'Melty cheese'], ['pepperoni', 'Pepperoni'], ['mushroom', 'Mushrooms'], ['pineapple', 'Pineapple'],
-      ['olive', 'Olives'], ['pepper', 'Green peppers'], ['sweetcorn', 'Sweetcorn'], ['basil', 'Basil leaves'], ['worms', 'Gummy worms'], ['sprinkles', 'Sprinkles']] },
+      ['olive', 'Olives'], ['pepper', 'Green peppers'], ['sweetcorn', 'Sweetcorn'], ['basil', 'Basil leaves'],
+      ['ham', 'Ham'], ['sausage', 'Sausage slices'], ['onion', 'Red onion'], ['tomato', 'Cherry tomatoes'], ['chicken', 'Chicken'], ['jalapeno', 'Jalapeños'],
+      ['worms', 'Gummy worms', 'bad'], ['sprinkles', 'Sprinkles', 'bad'], ['sock', 'Smelly sock', 'bad'], ['burnt', 'Burnt bits', 'bad'], ['sprouts', 'Brussels sprouts', 'bad']] },
     { id: 'burger', name: 'burger', emoji: '🍔', draw: drawBurger, items: [['cheese', 'Cheese slice'], ['patty2', 'Extra burger'], ['bacon', 'Bacon'], ['egg', 'Fried egg'],
-      ['onion', 'Onion rings'], ['tomato', 'Tomato'], ['pickles', 'Pickles'], ['lettuce', 'Lettuce'], ['flag', 'Flag on top'], ['fries', 'Chips on the side']] },
+      ['onion', 'Onion rings'], ['tomato', 'Tomato'], ['pickles', 'Pickles'], ['lettuce', 'Lettuce'], ['flag', 'Flag on top'], ['fries', 'Chips on the side'],
+      ['ketchup', 'Ketchup'], ['pineapple', 'Pineapple ring'], ['mushroom', 'Mushrooms'], ['avocado', 'Avocado'],
+      ['flipflop', 'Old flip-flop', 'bad'], ['burnt', 'Burnt burgers', 'bad'], ['fly', 'A buzzy fly', 'bad']] },
     { id: 'monster', name: 'monster', emoji: '👾', draw: drawMonster, items: [['horns', 'Horns'], ['wings', 'Bat wings'], ['eye3', 'A third eye'], ['tentacles', 'Tentacle arms'],
-      ['tail', 'Spiky tail'], ['crown', 'Crown'], ['glasses', 'Sunglasses'], ['fangs', 'Fangs'], ['spots', 'Spots'], ['skates', 'Roller skates']] },
+      ['tail', 'Spiky tail'], ['crown', 'Crown'], ['glasses', 'Sunglasses'], ['fangs', 'Fangs'], ['spots', 'Spots'], ['skates', 'Roller skates'],
+      ['balloon', 'Balloon'], ['tutu', 'Tutu'], ['tongue', 'Silly tongue'], ['badge', 'Gold star badge'],
+      ['nappy', 'Nappy', 'bad'], ['smell', 'Stinky smell', 'bad'], ['plasters', 'Plasters', 'bad']] },
     { id: 'icecream', name: 'ice cream', an: true, emoji: '🍦', draw: drawIceCream, items: [['choc', 'Chocolate scoop'], ['strawberry', 'Strawberry scoop'], ['mint', 'Mint choc chip scoop'],
-      ['sauce', 'Chocolate sauce'], ['sprinkles', 'Sprinkles'], ['cherry', 'Cherry on top'], ['wafer', 'Wafer'], ['flake', 'Chocolate flake'], ['bears', 'Gummy bears'], ['umbrella', 'Paper umbrella']] }
-  ].map(c => Object.assign(c, { items: c.items.map(i => ({ id: i[0], name: i[1] })) }));
+      ['sauce', 'Chocolate sauce'], ['sprinkles', 'Sprinkles'], ['cherry', 'Cherry on top'], ['wafer', 'Wafer'], ['flake', 'Chocolate flake'], ['bears', 'Gummy bears'], ['umbrella', 'Paper umbrella'],
+      ['bubblegum', 'Bubblegum scoop'], ['cookie', 'Cookie'], ['buttons', 'Chocolate buttons'], ['marshmallows', 'Marshmallows'],
+      ['broccoli', 'Broccoli', 'bad'], ['melt', 'Melting', 'bad'], ['peas', 'Pea sprinkles', 'bad']] }
+  ].map(c => Object.assign(c, { items: c.items.map(i => i[2] === 'bad' ? { id: i[0], name: i[1], bad: true } : { id: i[0], name: i[1] }) }));
 
   // ---------- shorthand for the scenes: R rect, C circle, E ellipse, P filled path, S stroked line, G moved group
   const attrs = o => Object.keys(o).map(k => o[k] === undefined ? '' : ' ' + k.replace(/_/g, '-') + '="' + (typeof o[k] === 'number' ? f(o[k]) : o[k]) + '"').join('');
@@ -218,11 +261,13 @@
   const INK = '#1B2541', GOLD = '#FFC23D', RED = '#E63946', WHITE = '#FFFFFF', SKIN = '#FFC93C';
   const BRIGHT = ['#E63946', '#FFC23D', '#4DA3FF', '#7ED957', '#B48CFF', '#FF6FA8', '#FF9F1C'];
 
-  /* A scene: a background, a base, and items that each have their own place, so any mix fits. Items are
-     [id, name, z, draw(o)]: z below 0 is drawn behind the base, then in z order. o: { tint, dark, light, h(id) }. */
+  /* A scene: a background, a base, and items that each have their own place, so any mix fits. Items (and bad, the
+     bad items) are [id, name, z, draw(o)]: z below 0 is drawn behind the base, then in z order. o: { tint, dark, light, h(id) }. */
   function scene(c){
-    const items = c.items.map(([id, name, z, draw]) => ({ id, name, z: z || 0, draw }));
-    const build = c.base, back = c.back, bg = c.bg;
+    const items = [], build = c.base, back = c.back, bg = c.bg;
+    // more items can be added later (see ADD below)
+    c.add = (list, bad) => { list.forEach(([id, name, z, draw]) => items.push({ id, name, z: z || 0, draw, bad: !!bad })); c.items = items.map(i => i.bad ? { id: i.id, name: i.name, bad: true } : { id: i.id, name: i.name }); };
+    c.add(c.items); c.add(c.bad || [], true);
     c.draw = (owned, opts) => {
       const tint = (opts && opts.tint) || '#4CC3A5';
       const o = { tint, dark: shade(tint, -0.3), light: shade(tint, 0.45), h: id => owned.indexOf(id) >= 0 };
@@ -230,8 +275,7 @@
       const layer = list => list.slice().sort((a, b) => a.z - b.z).map(i => i.draw(o)).join('');
       return svg(bg, (back ? back(o) : '') + layer(on.filter(i => i.z < 0)) + build(o) + layer(on.filter(i => i.z >= 0)));
     };
-    c.items = items.map(i => ({ id: i.id, name: i.name }));
-    delete c.base; delete c.back;
+    delete c.base; delete c.back; delete c.bad;
     return c;
   }
   // seasonal challenges switch on by themselves in their months (1 = January)
@@ -638,6 +682,233 @@
     ] }));
 
 
+  // ---------- more items for the scenes (and bad ones), so the same challenge doesn't always bring the same things
+  const ADD = (id, items, bad) => { const c = MORE.find(m => m.id === id); c.add(items); c.add(bad, true); };
+  ADD('sleigh', [
+    ['aurora', 'Northern lights', -10, () => S('M-10 70 Q80 30 160 66 T330 50 T420 70', '#7ED957', 14, { opacity: 0.35 }) + S('M-10 100 Q90 64 180 96 T360 82 T420 96', '#5CF2FF', 10, { opacity: 0.3 })],
+    ['shooting', 'Shooting star', -7, () => S('M250 86 L330 46', '#FFF3C4', 3, { opacity: 0.7 }) + S('M262 90 L326 58', '#FFF3C4', 2, { opacity: 0.4 }) + star(336, 42, 14, '#FFF3C4')],
+    ['stocking', 'Stocking', 5, () => P('M80 200 L100 200 L100 234 Q100 246 110 248 Q118 252 114 260 Q110 266 100 264 L86 262 Q80 260 80 250 Z', '#2F9B47', { stroke: WHITE, stroke_width: 2 }) + R(78, 196, 24, 9, WHITE, { rx: 3 })],
+    ['wreath', 'Wreath', 5, () => C(176, 272, 13, 'none', { stroke: '#2F9B47', stroke_width: 8 }) + [0, 1, 2, 3, 4].map(i => C(176 + Math.cos(i * 1.26) * 13, 272 + Math.sin(i * 1.26) * 13, 2.6, RED)).join('') + P('M170 284 L176 278 L182 284 L178 292 L176 286 L174 292 Z', RED)]
+  ], [
+    ['coal', 'Lumps of coal', 6, () => [[140, 356, 10], [158, 360, 12], [150, 346, 9], [172, 352, 8]].map(p => P('M' + (p[0] - p[2]) + ' ' + p[1] + ' L' + (p[0] - 3) + ' ' + (p[1] - p[2]) + ' L' + (p[0] + p[2]) + ' ' + (p[1] - 2) + ' L' + (p[0] + 4) + ' ' + (p[1] + p[2] * 0.7) + ' Z', '#15171F', { stroke: '#4A5068', stroke_width: 1.5 })).join('')],
+    ['tape', 'Sticky tape repairs', 7, () => G(130, 270, -20, 1, R(-22, -6, 44, 12, '#C7CFDC', { opacity: 0.9 })) + G(130, 270, 25, 1, R(-22, -6, 44, 12, '#C7CFDC', { opacity: 0.9 })) + G(238, 300, 10, 1, R(-18, -5, 36, 10, '#C7CFDC', { opacity: 0.9 }))],
+    ['binbag', 'Bag of rubbish', 8, () => P('M300 384 Q284 384 286 360 Q290 336 312 334 L308 326 L322 330 L330 322 L332 334 Q356 338 358 362 Q360 384 340 384 Z', '#5A6070') + S('M298 352 Q306 344 312 350', '#6B7180', 3) + S('M276 330 q-6 -8 0 -16 M366 330 q6 -8 0 -16', '#8BC34A', 3)]
+  ]);
+
+  ADD('xmastree', [
+    ['chains', 'Paper chains', -9, () => S('M0 18 Q100 50 200 18 T400 18', 'none', 1) + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(i => { const x = 10 + i * 25, y = 18 + Math.round(Math.sin(i / 15 * Math.PI * 2) * -14 + 14); return E(x, y, 9, 6, BRIGHT[i % BRIGHT.length], { fill: 'none', stroke: BRIGHT[i % BRIGHT.length], stroke_width: 4 }); }).join('')],
+    ['cat', 'Sleepy cat', -8, () => R(36, 128, 78, 8, '#B08458', { rx: 3 }) + E(80, 118, 24, 12, '#F2A65A') + C(62, 112, 10, '#F2A65A') + P('M54 106 L56 96 L62 104 Z M64 104 L68 96 L70 106 Z', '#F2A65A') + S('M58 112 Q60 114 62 112 M64 112 Q66 114 68 112', INK, 1.5) + S('M102 122 Q112 124 108 132', '#F2A65A', 5) + S('M74 112 L76 124 M86 112 L88 124', '#D98A3E', 2.5)],
+    ['bows', 'Red bows', 6, () => [[120, 232], [280, 232], [148, 158], [252, 158], [96, 316], [304, 316]].map(p => G(p[0], p[1], 0, 1, P('M0 0 L-12 -7 L-12 7 Z M0 0 L12 -7 L12 7 Z', RED) + C(0, 0, 3.5, '#C42634') + S('M-2 2 L-6 12 M2 2 L6 12', RED, 3))).join('')],
+    ['globe', 'Snow globe', 9, () => G(370, 364, 0, 1, P('M-18 14 L18 14 L14 24 L-14 24 Z', '#A0703F') + C(0, -6, 20, '#DDF3FF', { stroke: WHITE, stroke_width: 2, opacity: 0.95 }) + P('M-8 8 L0 -14 L8 8 Z', '#2F8F4E') + [[-10, -14], [8, -18], [12, -2], [-14, 0], [2, -24]].map(p => C(p[0], p[1], 1.8, WHITE)).join(''))]
+  ], [
+    ['needles', 'Dropped needles', 0, () => [[150, 340, 20], [170, 350, -30], [236, 342, 60], [256, 354, -10], [210, 360, 80], [134, 358, 40], [270, 340, 15], [190, 340, -60], [118, 344, 70], [290, 360, -40], [228, 366, 25]].map(p => G(p[0], p[1], p[2], 1, S('M-6 0 L6 0', '#8C6A3F', 2.5))).join('')],
+    ['loo', 'Loo roll tinsel', 3, () => S('M150 140 Q200 170 252 138 M122 212 Q200 250 280 206', '#D5DCE8', 12) + S('M150 140 Q200 170 252 138 M122 212 Q200 250 280 206', WHITE, 8) + S('M150 140 Q200 170 252 138 M122 212 Q200 250 280 206', '#D5DCE8', 1, { stroke_dasharray: '3 10' }) + G(270, 132, 0, 1, R(-7, -10, 14, 20, WHITE, { rx: 4, stroke: '#D5DCE8', stroke_width: 2 }) + C(0, -10, 3, '#D5DCE8'))],
+    ['broken', 'Broken bauble', 9, () => P('M208 384 L216 370 L224 382 Z M228 386 L236 376 L240 388 Z M200 388 L204 380 L212 390 Z', '#4DA3FF') + C(220, 376, 1, WHITE) + S('M216 364 L214 356', '#B08458', 2)]
+  ]);
+
+  ADD('snowman', [
+    ['pines', 'Snowy pine trees', -9, () => [[50, 320, 1], [350, 300, 0.8], [96, 310, 0.6]].map(t => G(t[0], t[1], 0, t[2], R(-6, -10, 12, 14, '#7A5230') + P('M0 -110 L40 -10 L-40 -10 Z', '#2F8F4E') + S('M-24 -50 Q-10 -44 0 -54 Q10 -44 24 -50 M-34 -18 Q-16 -10 0 -22 Q16 -10 34 -18', WHITE, 6))).join('')],
+    ['mittens', 'Mittens', 1, () => [88, 312].map((x, i) => G(x, 150, i ? 30 : -30, 1, R(-10, -14, 20, 26, i ? '#4DA3FF' : '#FF6FA8', { rx: 9 }) + R(-14, -8, 8, 12, i ? '#4DA3FF' : '#FF6FA8', { rx: 4 }) + R(-10, 8, 20, 6, WHITE, { rx: 3 }))).join('')],
+    ['robin', 'Robin friend', 2, () => G(116, 164, 0, 1, E(0, -10, 12, 9, '#7A5230') + C(9, -17, 7, '#7A5230') + E(4, -8, 6, 6, '#E8553D') + C(11, -19, 1.6, INK) + P('M15 -18 L21 -16 L15 -14 Z', '#FF9F1C') + P('M-10 -12 L-20 -17 L-17 -6 Z', '#5A3D22'))],
+    ['snowballs', 'Pile of snowballs', 8, () => [[140, 384, 13], [166, 386, 13], [153, 364, 13]].map(p => C(p[0], p[1], p[2], WHITE, { stroke: '#CFE0EF', stroke_width: 3 })).join('')]
+  ], [
+    ['rain', 'Rain cloud', -10, () => C(300, 60, 26, '#9AA5B8') + C(330, 52, 30, '#9AA5B8') + C(360, 64, 22, '#9AA5B8') + R(276, 60, 104, 26, '#9AA5B8', { rx: 13 }) + [[290, 100], [314, 120], [338, 96], [360, 124], [302, 150], [348, 160]].map(p => P('M' + p[0] + ' ' + (p[1] - 8) + ' Q' + (p[0] + 5) + ' ' + p[1] + ' ' + p[0] + ' ' + (p[1] + 4) + ' Q' + (p[0] - 5) + ' ' + p[1] + ' ' + p[0] + ' ' + (p[1] - 8) + ' Z', '#4DA3FF')).join('')],
+    ['puddle', 'Melting puddle', -1, () => E(200, 384, 120, 14, '#A9D8F5') + E(170, 382, 40, 5, '#D2ECFB')],
+    ['mud', 'Muddy splodges', 6, () => [[160, 290, 13], [238, 320, 10], [226, 190, 8], [176, 236, 7], [252, 268, 6]].map((p, i) => G(p[0], p[1], i * 50, 1, P('M-' + p[2] + ' 0 Q-' + p[2] + ' -' + p[2] + ' 0 -' + p[2] + ' Q' + (p[2] + 4) + ' -' + p[2] + ' ' + p[2] + ' 2 Q' + p[2] + ' ' + p[2] + ' 0 ' + p[2] + ' Q-' + (p[2] + 5) + ' ' + p[2] + ' -' + p[2] + ' 0 Z', '#8C6239') + C(p[2] + 6, -4, 3, '#8C6239'))).join('')]
+  ]);
+
+  ADD('gingerbread', [
+    ['buttons', 'Chocolate roof tiles', 1, () => [[150, 170], [176, 150], [200, 130], [224, 150], [250, 170], [124, 186], [276, 186], [200, 160], [170, 180], [230, 180]].map(p => C(p[0], p[1], 7, '#5A2E17') + C(p[0] - 2, p[1] - 2, 2.5, '#7B4A2E')).join('')],
+    ['sprinkles', 'Sprinkles', 2, () => [[110, 210], [140, 276], [114, 320], [286, 210], [268, 284], [290, 324], [150, 330], [256, 334], [200, 212], [186, 240], [214, 246]].map((p, i) => G(p[0], p[1], i * 47, 1, R(-4.5, -1.8, 9, 3.6, BRIGHT[i % BRIGHT.length], { rx: 1.8 }))).join('')],
+    ['wreath', 'Candy wreath', 3, () => C(200, 236, 13, 'none', { stroke: '#2F9B47', stroke_width: 8 }) + [0, 1, 2, 3, 4, 5].map(i => C(200 + Math.cos(i * 1.05) * 13, 236 + Math.sin(i * 1.05) * 13, 3, BRIGHT[i % BRIGHT.length])).join('')],
+    ['snowman', 'Marshmallow snowman', 4, () => G(100, 372, 0, 1, C(0, 0, 16, WHITE, { stroke: '#E6DCE8', stroke_width: 2 }) + C(0, -26, 12, WHITE, { stroke: '#E6DCE8', stroke_width: 2 }) + C(-4, -28, 1.8, INK) + C(4, -28, 1.8, INK) + P('M0 -25 L8 -23 L0 -21 Z', '#FF8C1A') + R(-10, -42, 20, 6, '#FF6FA8', { rx: 3 }))]
+  ], [
+    ['bite', 'A big bite out of it', 9, () => P('M330 172 Q318 168 314 180 Q302 176 300 188 Q290 188 292 200 L334 200 Z', '#FFE9F0') + P('M284 200 Q290 210 300 206 Q306 214 316 208 L320 200 Z', '#FFE9F0')],
+    ['crack', 'Cracked wall', 9, () => S('M104 300 L124 290 L118 278 L138 266 L132 252', '#5A2E17', 3.5) + P('M108 342 L116 334 L124 342 Z M132 342 L136 336 L142 342 Z', '#B5713A')],
+    ['ants', 'Marching ants', 9, () => [[392, 384], [372, 380], [352, 384], [332, 380], [312, 384], [292, 380], [272, 384], [252, 378]].map(p => G(p[0], p[1], 0, 1, C(-4, 0, 2.6, INK) + C(1, 0, 2.2, INK) + C(5, -1, 2, INK) + S('M-3 2 L-6 5 M1 2 L1 5 M3 2 L6 5', INK, 1))).join('')]
+  ]);
+
+  ADD('pumpkin', [
+    ['stars', 'Twinkly stars', -10, () => [[150, 30, 6], [240, 70, 5], [30, 160, 5], [380, 150, 6], [270, 20, 4], [120, 140, 4]].map(p => star(p[0], p[1], p[2], '#FFF3C4')).join('')],
+    ['owl', 'Owl on a post', -6, () => R(364, 220, 14, 120, '#4A3A2A') + G(371, 196, 0, 1, E(0, 0, 18, 24, '#8C6239') + E(0, 6, 11, 15, '#C9A27A') + C(-7, -8, 7, WHITE) + C(7, -8, 7, WHITE) + C(-7, -8, 3.5, INK) + C(7, -8, 3.5, INK) + P('M-3 -2 L3 -2 L0 4 Z', GOLD) + P('M-16 -20 L-8 -16 L-14 -10 Z M16 -20 L8 -16 L14 -10 Z', '#8C6239'))],
+    ['minis', 'Mini pumpkins', 4, () => [[40, 372, 1], [84, 384, 0.7]].map(p => G(p[0], p[1], 0, p[2], E(0, 0, 24, 18, '#FF9F1C') + S('M0 -16 Q-10 0 0 18 M0 -16 Q10 0 0 18', '#E07E00', 2.5) + R(-3, -24, 6, 9, '#5A8A24', { rx: 2 }))).join('')],
+    ['leaves', 'Autumn leaves', 5, () => [[110, 130, '#FF9F1C', 20], [300, 180, '#E63946', -30], [260, 330, GOLD, 60], [40, 300, '#E07E00', -10], [330, 250, GOLD, 40]].map(p => G(p[0], p[1], p[3], 1, P('M0 -12 Q10 -4 0 12 Q-10 -4 0 -12 Z', p[2]) + S('M0 -10 L0 12', '#8C5226', 1.5))).join('')]
+  ], [
+    ['rain', 'Rainy night', -6.5, () => [[40, 60], [120, 120], [200, 80], [280, 110], [360, 140], [80, 200], [160, 30], [240, 190], [320, 40], [20, 250], [380, 260], [140, 250]].map(p => S('M' + p[0] + ' ' + p[1] + ' l-6 16', '#7FB2FF', 3, { opacity: 0.8 })).join('')],
+    ['raisins', 'Box of raisins', 5, () => G(298, 380, -6, 1, R(-14, -18, 28, 34, RED, { rx: 3 }) + R(-10, -8, 20, 14, WHITE, { rx: 2 }) + C(-4, -1, 2.5, '#5A2E3A') + C(3, 1, 2.5, '#5A2E3A') + C(0, -5, 2.5, '#5A2E3A'))],
+    ['toothbrush', 'Toothbrush', 6, () => G(108, 338, -35, 1, R(-30, -3.5, 60, 7, '#4DA3FF', { rx: 3.5 }) + R(18, -10, 14, 7, WHITE, { rx: 2 }) + S('M20 -10 L20 -14 M24 -10 L24 -14 M28 -10 L28 -14', WHITE, 2))]
+  ]);
+
+  ADD('easter', [
+    ['sun', 'Sunshine', -10, () => [0, 45, 90, 135, 180, 225, 270, 315].map(a => S('M0 -34 L0 -46', GOLD, 5, { transform: 'translate(340 64) rotate(' + a + ')' })).join('') + C(340, 64, 26, GOLD)],
+    ['bunting', 'Bunting', -8, () => S('M0 20 Q200 60 400 20', '#B5793F', 2) + [20, 60, 100, 140, 180, 220, 260, 300, 340, 380].map((x, i) => { const y = 20 + 40 * (1 - Math.pow((x - 200) / 200, 2)) * 0.95; return P('M' + (x - 12) + ' ' + (y - 2) + ' L' + (x + 12) + ' ' + (y - 2) + ' L' + x + ' ' + (y + 20) + ' Z', ['#FFB3C7', '#BFE0F5', '#FFF1A8', '#C9F2E2', '#E2D4FF'][i % 5]); }).join('')],
+    ['lamb', 'Little lamb', -5, () => G(352, 236, 0, 1, S('M-12 10 L-12 26 M12 10 L12 26', '#5A6070', 5) + [[-14, 0], [0, -6], [14, 0], [-6, 8], [8, 8]].map(p => C(p[0], p[1], 12, WHITE)).join('') + E(24, -10, 9, 11, '#5A6070') + C(27, -12, 1.8, WHITE) + E(18, -18, 6, 3, '#5A6070'))],
+    ['ladybird', 'Ladybird', 4, () => G(290, 300, 20, 1, C(0, 0, 10, RED) + C(8, 0, 5, INK) + S('M-10 0 L4 0', INK, 1.5) + C(-4, -4, 2, INK) + C(-4, 4, 2, INK) + C(1, -6, 1.6, INK))]
+  ], [
+    ['rotten', 'Stinky egg', 4, () => egg(150, 330, 15, 20, '#A3B86C', -10, C(-4, -6, 3, '#7E9446') + C(5, 6, 4, '#7E9446')) + S('M140 300 q-6 -8 0 -16 M156 298 q-6 -8 0 -16', '#7E9446', 3)],
+    ['hole', 'Hole in the basket', 4, () => E(252, 340, 18, 12, '#5A3D22') + egg(266, 384, 10, 13, '#BFE0F5', 40) + S('M258 360 l2 6 M266 358 l3 6', '#5A3D22', 2)],
+    ['puddle', 'Muddy puddle', 5, () => E(330, 384, 50, 11, '#8C6239') + E(318, 381, 20, 4, '#A97C52') + C(280, 372, 4, '#8C6239') + C(376, 370, 3, '#8C6239')]
+  ]);
+
+  ADD('sandcastle', [
+    ['boat', 'Sailing boat', -7, () => P('M40 222 L100 222 L92 234 L48 234 Z', '#E63946') + S('M70 222 L70 172', '#7A5230', 3) + P('M72 174 L96 216 L72 216 Z', WHITE) + P('M68 180 L50 216 L68 216 Z', '#FFF1A8')],
+    ['dolphin', 'Dolphin', -6, () => G(300, 206, -20, 1, P('M-30 8 Q-10 -22 24 -10 Q34 -6 38 0 Q28 0 24 4 Q4 0 -20 16 Z', '#7FA8C9') + P('M-2 -16 L4 -28 L10 -14 Z', '#7FA8C9') + P('M-30 8 L-42 2 L-38 14 Z', '#7FA8C9') + C(22, -6, 1.8, INK))],
+    ['umbrella', 'Beach umbrella', -4, () => S('M32 330 L60 232', '#C7CFDC', 4) + P('M4 238 Q58 180 116 226 Q102 222 90 228 Q76 220 60 230 Q44 224 30 232 Q16 228 4 238 Z', RED) + P('M60 200 Q60 216 60 230 L44 224 Q46 210 60 200 Z M60 200 Q74 212 76 220 L90 228 Q86 212 60 200 Z', WHITE)],
+    ['icecream', 'Ice cream', 3, () => G(244, 380, 12, 1, P('M-10 -8 L10 -8 L0 16 Z', '#E2A55A') + C(-4, -14, 9, '#FFC2D1') + C(5, -14, 9, '#FFF2CF') + C(0, -22, 8, '#A8E6CF'))]
+  ], [
+    ['seaweed', 'Smelly seaweed', 1, () => S('M168 214 q-6 12 2 22 q-8 10 0 22 M232 220 q6 12 -2 22 q8 10 0 20 M194 196 q-4 10 4 18', '#4F7A2A', 5) + S('M180 180 q-4 -8 0 -16 M222 184 q4 -8 0 -16', '#8BC34A', 2.5)],
+    ['wave', 'Big splashy wave', 6, () => P('M88 336 Q90 290 128 284 Q158 282 156 306 Q142 296 132 308 Q146 314 140 330 Z', '#4DB6E8') + S('M98 312 Q112 292 140 292', WHITE, 4) + [[150, 276], [162, 290], [120, 272]].map(p => C(p[0], p[1], 4, WHITE)).join('')],
+    ['crisps', 'Empty crisp packet', 6, () => G(296, 386, 14, 1, P('M-16 -12 L16 -12 L14 12 L-14 12 Z', '#4DA3FF') + S('M-16 -12 L16 -12 M-14 12 L14 12', '#3B8BE0', 3, { stroke_dasharray: '2 2' }) + C(0, 0, 6, GOLD))]
+  ]);
+
+  ADD('castle', [
+    ['clouds', 'Fluffy clouds', -10, () => [[70, 60, 1], [210, 34, 0.8]].map(c => G(c[0], c[1], 0, c[2], C(-20, 4, 18, WHITE) + C(4, -6, 24, WHITE) + C(28, 4, 18, WHITE) + R(-38, 4, 84, 18, WHITE, { rx: 9 }))).join('')],
+    ['balloon', 'Hot-air balloon', -9.5, () => G(40, 128, 0, 0.85, P('M-24 0 Q-30 -40 0 -44 Q30 -40 24 0 Q14 16 6 22 L-6 22 Q-14 16 -24 0 Z', '#FF9F1C') + P('M-8 -43 Q-12 -10 -6 22 L6 22 Q12 -10 8 -43 Z', '#FFD23F') + S('M-6 22 L-6 30 M6 22 L6 30', '#7A5230', 1.5) + R(-8, 30, 16, 10, '#A0703F', { rx: 2 }))],
+    ['trees', 'Trees', -8.5, () => [[26, 290], [374, 290]].map(t => R(t[0] - 5, t[1], 10, 30, '#7A5230') + C(t[0], t[1] - 10, 22, '#2F9B47') + C(t[0] - 10, t[1] + 2, 14, '#37A05A') + C(t[0] + 12, t[1] + 2, 14, '#37A05A')).join('')],
+    ['guard', 'Guard on the walls', 0.5, () => G(160, 150, 0, 1, R(-7, -6, 14, 16, '#4D6BCB', { rx: 3 }) + C(0, -14, 8, SKIN) + R(-8, -24, 16, 7, INK, { rx: 2 }) + C(-3, -14, 1.3, INK) + C(3, -14, 1.3, INK) + S('M12 12 L12 -30', '#7A5230', 2.5) + P('M12 -30 L8 -24 L16 -24 Z', '#C7CFDC'))]
+  ], [
+    ['washing', 'Washing line of pants', -2.5, () => S('M4 220 Q70 236 136 214', '#9AA5B8', 2) + [[34, 228, '#FF6FA8'], [70, 232, '#4DA3FF'], [106, 226, '#7ED957']].map(p => G(p[0], p[1], 0, 1, P('M-12 0 L12 0 L12 6 Q8 18 2 10 L-2 10 Q-8 18 -12 6 Z', p[2]) + C(0, 4, 2, WHITE))).join('') + S('M88 230 L88 244 M88 244 l-4 4', '#B48CFF', 4)],
+    ['mud', 'Muddy moat', 2.1, () => P('M20 352 Q200 330 380 352 L380 372 Q200 352 20 372 Z', '#8C6239') + [[80, 356], [150, 348], [300, 352], [340, 358]].map(p => C(p[0], p[1], 3.5, '#6B4A2A')).join('')],
+    ['bin', 'Wheelie bin', 6, () => G(346, 318, 0, 1, R(-16, -24, 32, 44, '#3E7D4A', { rx: 3 }) + R(-19, -30, 38, 8, '#2F6A3A', { rx: 3 }) + C(-12, 22, 5, INK) + C(12, 22, 5, INK) + S('M-24 -40 q-4 -6 0 -12 M24 -40 q4 -6 0 -12', '#8BC34A', 3))]
+  ]);
+
+  ADD('underwater', [
+    ['whale', 'Friendly whale', -9.5, () => G(214, 64, 0, 1, P('M-46 4 Q-44 -26 -6 -28 Q36 -28 44 0 Q40 18 0 20 Q-40 20 -46 4 Z', '#5C7FB8') + P('M40 -2 L62 -18 L58 4 L64 18 Z', '#5C7FB8') + P('M-40 6 Q0 22 40 6 Q30 18 0 20 Q-34 18 -40 6 Z', '#B7CBEA') + C(-26, -6, 3, INK) + S('M-8 -30 Q-12 -46 -20 -50 M-8 -30 Q-4 -46 4 -50', '#BFE8FF', 3))],
+    ['seahorse', 'Seahorse', -5, () => G(46, 262, 0, 1, P('M0 -26 Q12 -30 12 -16 Q12 -6 4 0 Q12 10 8 22 Q4 32 -4 28 Q4 24 2 16 Q-10 10 -6 -4 Q-10 -12 -4 -22 Z', GOLD) + P('M8 -22 L22 -20 L10 -14 Z', GOLD) + C(4, -20, 2, INK) + S('M-8 -16 L-14 -18 M-9 -6 L-15 -6 M-6 4 L-12 6', '#E0A21C', 2.5))],
+    ['path', 'Pebble path', 0, () => [[200, 352, 14], [190, 370, 12], [208, 386, 13]].map((p, i) => E(p[0], p[1], p[2], 6, ['#C7CFDC', '#E2D4FF', '#FFE08A'][i])).join('')],
+    ['starfish', 'Starfish on the wall', 2, () => star(146, 300, 16, '#FF6F61', { stroke: '#E0503F', stroke_width: 2, stroke_linejoin: 'round' }) + C(146, 300, 3, '#FFB3A7')]
+  ], [
+    ['boot', 'Old boot', 4, () => G(150, 376, -10, 1, P('M-14 -26 L4 -26 L4 0 L22 2 Q30 4 30 12 L30 16 L-14 16 Z', '#6B4A2A') + S('M-10 -20 L0 -20 M-10 -12 L0 -12', '#8C6A48', 2.5) + R(-16, 14, 48, 5, '#3E2A1A', { rx: 2 }) + C(18, -16, 3, 'none', { stroke: WHITE, stroke_width: 1.5 }) + C(24, -28, 4, 'none', { stroke: WHITE, stroke_width: 1.5 }))],
+    ['can', 'Rusty tin can', 4, () => G(370, 380, 80, 1, R(-10, -14, 20, 28, '#A86A3F', { rx: 2 }) + R(-10, -14, 20, 4, '#C7CFDC') + R(-10, 10, 20, 4, '#C7CFDC') + C(-3, 0, 3, '#7A4A2E') + C(4, -6, 2, '#7A4A2E'))],
+    ['crack', 'Cracked window', 3, () => S('M190 210 L200 222 L196 232 L208 240 M200 222 L214 216 M196 232 L186 240', WHITE, 2.5)]
+  ]);
+
+  ADD('movienight', [
+    ['lamp', 'Floor lamp', -2, () => S('M22 150 L22 300', '#C7CFDC', 4) + E(22, 302, 14, 4, '#C7CFDC') + P('M4 152 L40 152 L32 122 L12 122 Z', '#FFE08A') + C(22, 168, 26, '#FFE08A', { opacity: 0.12 })],
+    ['poster', 'Film poster', -2, () => R(328, 66, 56, 80, '#E63946', { rx: 3, stroke: GOLD, stroke_width: 4 }) + star(356, 96, 14, GOLD) + R(338, 122, 36, 5, WHITE, { rx: 2 }) + R(342, 132, 28, 4, WHITE, { rx: 2, opacity: 0.7 })],
+    ['console', 'Games console', 0, () => R(150, 202, 100, 12, '#11142A', { rx: 3 }) + C(236, 208, 2.5, '#5CF2FF') + G(122, 210, -10, 1, P('M-12 -6 Q-18 -6 -18 2 Q-18 10 -10 8 L10 8 Q18 10 18 2 Q18 -6 12 -6 Z', '#9AA5B8') + C(-8, 0, 2, RED) + C(8, 0, 2, '#4DA3FF'))],
+    ['cat', 'Cat on the sofa', 1.5, () => G(262, 214, 0, 1, E(0, 2, 22, 11, '#9AA5B8') + C(-20, -4, 10, '#9AA5B8') + P('M-28 -10 L-26 -20 L-20 -12 Z M-16 -12 L-12 -20 L-10 -10 Z', '#9AA5B8') + S('M-24 -4 Q-22 -2 -20 -4 M-18 -4 Q-16 -2 -14 -4', INK, 1.5) + S('M20 4 Q34 8 30 -6', '#9AA5B8', 5) + S('M-4 -6 L-2 8 M8 -6 L10 8', '#7C8798', 2))]
+  ], [
+    ['buffering', 'Buffering...', 1.3, () => [0, 1, 2, 3, 4, 5, 6, 7].map(i => C(200 + Math.cos(i * Math.PI / 4) * 18, 118 + Math.sin(i * Math.PI / 4) * 18, 4, WHITE, { opacity: 0.25 + i * 0.1 })).join('')],
+    ['spill', 'Spilt drink', 5.5, () => P('M112 386 Q110 376 132 378 Q150 372 166 380 Q180 386 166 394 Q140 400 120 396 Q106 394 112 386 Z', '#4DA3FF', { opacity: 0.8 }) + G(136, 384, 80, 1, R(-6, -10, 12, 20, '#3B8BE0', { rx: 3 }))],
+    ['crumbs', 'Crumbs everywhere', 6, () => [[70, 300], [94, 296], [130, 304], [176, 300], [220, 306], [256, 296], [300, 304], [330, 300], [110, 312], [240, 314], [190, 290], [150, 296]].map((p, i) => R(p[0], p[1], 5, 4, i % 2 ? '#E2B184' : '#C98A4E', { rx: 1, transform: 'rotate(' + i * 30 + ' ' + p[0] + ' ' + p[1] + ')' })).join('')]
+  ]);
+
+  ADD('playground', [
+    ['clouds', 'Fluffy clouds', -10, () => [[170, 50, 1], [250, 90, 0.7]].map(c => G(c[0], c[1], 0, c[2], C(-20, 4, 18, WHITE) + C(4, -6, 24, WHITE) + C(28, 4, 18, WHITE) + R(-38, 4, 84, 18, WHITE, { rx: 9 }))).join('')],
+    ['tree', 'Big tree', -8.6, () => R(222, 150, 16, 80, '#8C5A2E') + C(230, 130, 40, '#3FA34D') + C(202, 150, 26, '#37A05A') + C(258, 150, 26, '#37A05A') + C(220, 112, 14, '#57B861')],
+    ['hopscotch', 'Hopscotch', 0.5, () => [[56, 316], [76, 316], [66, 300], [66, 284]].map((p, i) => R(p[0] - 10, p[1] - 8, 20, 16, 'none', { stroke: WHITE, stroke_width: 2.5 })).join('') + [[56, 316, '1'], [76, 316, '2'], [66, 300, '3'], [66, 284, '4']].map(p => '<text x="' + p[0] + '" y="' + (p[1] + 4) + '" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="11" fill="' + WHITE + '">' + p[2] + '</text>').join('')],
+    ['bubbles', 'Bubbles', 6, () => [[180, 70, 9], [206, 96, 6], [154, 110, 7], [240, 60, 11], [196, 130, 5], [268, 120, 8]].map(b => C(b[0], b[1], b[2], 'none', { stroke: WHITE, stroke_width: 2 }) + C(b[0] - b[2] / 3, b[1] - b[2] / 3, b[2] / 4, WHITE, { opacity: 0.8 })).join('')]
+  ], [
+    ['puddle', 'Muddy puddle', 0.4, () => E(140, 384, 34, 9, '#8C6239') + E(130, 382, 14, 3, '#A97C52') + C(100, 378, 3, '#8C6239') + C(178, 388, 3, '#8C6239')],
+    ['gum', 'Chewing gum', 6, () => P('M226 236 Q232 224 242 230 Q252 228 250 240 Q254 250 242 250 Q230 254 226 246 Q218 242 226 236 Z', '#FF8FC8') + S('M238 250 Q240 262 236 270', '#FF8FC8', 2)],
+    ['sign', 'Out of order sign', 7, () => S('M330 210 L330 280', '#7A5230', 4) + G(330, 200, -6, 1, R(-34, -16, 68, 30, WHITE, { rx: 3, stroke: RED, stroke_width: 3 }) + '<text x="0" y="-3" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="9" fill="' + RED + '">OUT OF</text><text x="0" y="8" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="9" fill="' + RED + '">ORDER</text>')]
+  ]);
+
+  ADD('treehouse', [
+    ['apples', 'Apples', 0.5, () => [[86, 120], [130, 64], [320, 130], [276, 56], [340, 90], [70, 160], [150, 210], [262, 214]].map(p => C(p[0], p[1], 7, RED) + C(p[0] - 2, p[1] - 2, 2, WHITE, { opacity: 0.6 }) + S('M' + p[0] + ' ' + (p[1] - 7) + ' l1 -4', '#5A3D22', 2)).join('')],
+    ['owl', 'Owl', 0.6, () => G(318, 70, 0, 1, E(0, 0, 14, 18, '#8C6239') + E(0, 5, 9, 11, '#C9A27A') + C(-5, -6, 5.5, WHITE) + C(5, -6, 5.5, WHITE) + C(-5, -6, 2.6, INK) + C(5, -6, 2.6, INK) + P('M-2 -2 L2 -2 L0 3 Z', GOLD) + P('M-12 -15 L-6 -12 L-11 -8 Z M12 -15 L6 -12 L11 -8 Z', '#8C6239'))],
+    ['tent', 'Tent', 1, () => P('M328 390 L364 342 L398 390 Z', '#FF9F1C') + P('M354 390 L364 362 L374 390 Z', '#C9760A') + S('M364 342 L364 332', '#5A3D22', 3)],
+    ['sign', '"Members only" sign', 2, () => G(200, 352, -4, 1, R(-30, -12, 60, 24, '#E9C46A', { rx: 3, stroke: '#8C5A2E', stroke_width: 2 }) + '<text x="0" y="-1" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="8" fill="#5A3D22">MEMBERS</text><text x="0" y="8" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="8" fill="#5A3D22">ONLY</text>')]
+  ], [
+    ['hole', 'Hole in the roof', 2, () => P('M226 104 L246 98 L252 112 L238 120 L224 116 Z', '#3A2418') + S('M222 100 L216 94 M250 96 L256 90', '#B0442E', 3)],
+    ['plank', 'Broken plank', 2.5, () => G(150, 204, 50, 1, R(-4, 0, 50, 12, '#7A4A22', { rx: 2 }) + S('M42 0 L46 6 L42 12', '#5A3D22', 2))],
+    ['nettles', 'Stinging nettles', 4, () => [[96, 392], [112, 392], [128, 392], [144, 392]].map((p, i) => S('M' + p[0] + ' ' + p[1] + ' L' + (p[0] + (i % 2 ? 3 : -3)) + ' ' + (p[1] - 34), '#4E7A2A', 3) + [10, 20, 30].map(d => P('M' + p[0] + ' ' + (p[1] - d) + ' l-10 -4 l4 -2 l-2 -4 Z M' + p[0] + ' ' + (p[1] - d) + ' l10 -4 l-4 -2 l2 -4 Z', '#4E7A2A')).join('')).join('')]
+  ]);
+
+  ADD('robot', [
+    ['drone', 'Little drone', -9, () => G(70, 90, 0, 1, R(-18, -6, 36, 12, '#9AA5B8', { rx: 6 }) + S('M-18 -6 L-26 -14 M18 -6 L26 -14', '#5A6070', 3) + E(-26, -16, 14, 3, '#C7CFDC') + E(26, -16, 14, 3, '#C7CFDC') + C(0, 2, 4, '#5CF2FF'))],
+    ['toolbox', 'Toolbox', -0.5, () => G(52, 350, 0, 1, R(-30, -18, 60, 30, RED, { rx: 4 }) + S('M-12 -18 Q0 -32 12 -18', '#5A6070', 4) + R(-30, -8, 60, 4, '#C42634') + G(18, -22, 30, 1, R(-3, -14, 6, 20, '#9AA5B8', { rx: 2 }) + C(0, -16, 6, 'none', { stroke: '#9AA5B8', stroke_width: 3 })))],
+    ['shoulders', 'Shoulder lights', 2, () => C(138, 190, 8, GOLD) + C(262, 190, 8, GOLD) + C(138, 190, 3.5, WHITE) + C(262, 190, 3.5, WHITE)],
+    ['bowtie', 'Bow tie', 3, () => P('M200 176 L180 166 L180 188 Z M200 176 L220 166 L220 188 Z', RED) + C(200, 176, 5, '#C42634')]
+  ], [
+    ['rust', 'Rusty patches', 2.5, () => [[148, 290, 12], [254, 206, 10], [236, 110, 8], [164, 220, 7], [118, 250, 7], [230, 330, 8]].map((p, i) => G(p[0], p[1], i * 50, 1, P('M-' + p[2] + ' 0 Q-' + p[2] + ' -' + p[2] + ' 0 -' + p[2] + ' Q' + p[2] + ' -' + (p[2] - 2) + ' ' + p[2] + ' 2 Q' + (p[2] - 2) + ' ' + p[2] + ' 0 ' + p[2] + ' Q-' + p[2] + ' ' + p[2] + ' -' + p[2] + ' 0 Z', '#B5652A', { opacity: 0.85 }) + C(2, -2, p[2] / 3, '#8C4A1C'))).join('')],
+    ['oil', 'Oil leak', -1.5, () => E(200, 380, 70, 10, '#1B1B2A') + E(184, 378, 24, 3, '#4A4A6A') + P('M222 330 q4 8 0 12 q-4 -4 0 -12 Z', '#1B1B2A')],
+    ['spring', 'Sproingy spring', 4, () => S('M234 90 q10 -4 0 -8 q-10 -4 0 -8 q10 -4 0 -8 q-10 -4 0 -8 q10 -4 0 -8', '#9AA5B8', 3) + G(236, 44, 30, 1, R(-6, -4, 12, 8, '#7C8798', { rx: 1 }) + R(-2, 4, 4, 10, '#7C8798'))]
+  ]);
+
+  ADD('superhero', [
+    ['signal', 'Hero signal', -10, () => P('M300 360 L310 360 L380 40 L320 40 Z', '#FFF3C4', { opacity: 0.18 }) + C(350, 50, 26, '#FFF3C4', { opacity: 0.8 }) + star(350, 52, 14, INK)],
+    ['jet', 'Hero jet', -8.5, () => G(70, 60, -10, 1, P('M-36 0 L24 -8 Q40 -4 40 2 Q40 8 24 8 L-36 6 Z', '#5A6070') + P('M-8 -2 L-20 -22 L4 -4 Z M-8 6 L-24 22 L4 8 Z', '#4A5068') + R(16, -6, 12, 6, '#BFE8FF', { rx: 3 }) + P('M-36 0 L-52 -4 L-52 10 L-36 6 Z', '#FF9F1C'))],
+    ['wings', 'Helmet wings', 1, () => both(P('M164 78 Q140 60 128 44 Q148 50 168 66 Q150 52 140 40 Q160 50 172 68 Z', WHITE, { stroke: '#C7CFDC', stroke_width: 2 }))],
+    ['medal', 'Medal', 2.5, () => P('M216 200 L222 220 L234 202 Z', '#4DA3FF') + C(224, 226, 9, GOLD, { stroke: '#E0A21C', stroke_width: 2 }) + star(224, 227, 5, WHITE)]
+  ], [
+    ['pants', 'Spotty pants', 1.5, () => P('M166 238 L234 238 L236 274 Q220 280 206 270 L200 262 L194 270 Q180 280 164 274 Z', '#FF9EC7') + [[178, 250], [196, 246], [214, 254], [228, 248], [184, 266], [222, 268]].map(p => C(p[0], p[1], 3.5, WHITE)).join('')],
+    ['curlers', 'Hair curlers', 2.6, () => [[170, 72, 30], [190, 60, 10], [212, 60, -10], [232, 72, -30]].map(p => G(p[0], p[1], p[2], 1, R(-8, -6, 16, 12, '#FF6FA8', { rx: 5 }) + S('M-4 -6 L-4 6 M0 -6 L0 6 M4 -6 L4 6', '#E04E8A', 1.5))).join('')],
+    ['banana', 'Banana skin', 6, () => G(262, 374, 0, 1, P('M-8 0 Q-4 -12 0 -14 Q4 -12 8 0 Z', '#FFE34D') + P('M-6 0 Q-22 -4 -26 6 Q-14 2 -4 4 Z M6 0 Q22 -4 26 6 Q14 2 4 4 Z M-4 2 Q-4 12 2 14 Q4 8 4 2 Z', '#FFD23F') + S('M0 -14 L0 -18', '#7A5230', 2.5))]
+  ]);
+
+  ADD('rocket', [
+    ['comet', 'Comet', -9.5, () => S('M30 380 L96 330', '#BFE8FF', 6, { opacity: 0.35 }) + S('M40 388 L96 340', '#BFE8FF', 3, { opacity: 0.3 }) + C(100, 330, 11, '#E2E6EE') + C(97, 327, 4, '#C7CFDC')],
+    ['spacewalk', 'Spacewalker', -5, () => S('M234 250 Q290 250 312 296', '#C7CFDC', 2.5, { stroke_dasharray: '4 3' }) + G(330, 310, 15, 1, R(-14, -6, 28, 30, WHITE, { rx: 8 }) + C(0, -16, 15, WHITE) + C(0, -16, 10, '#2B3550') + C(-3, -19, 3, '#BFE8FF') +
+      S('M-14 2 L-26 -8 M14 2 L26 12 M-6 24 L-8 38 M6 24 L8 38', WHITE, 8) + R(-6, 2, 12, 8, RED, { rx: 2 }))],
+    ['portholes', 'More portholes', 2.5, () => [214, 284].map(y => C(200, y, 10, '#BFE8FF', { stroke: '#9AA5B8', stroke_width: 4 }) + C(197, y - 3, 3, WHITE, { opacity: 0.8 })).join('')],
+    ['flag', 'Flag on top', 5, () => S('M200 66 L200 30', '#C7CFDC', 3) + P('M202 30 L230 38 L202 46 Z', GOLD) + star(212, 38, 4, RED)]
+  ], [
+    ['smoke', 'Black smoke', -3.5, () => [[150, 340, 20], [250, 344, 22], [130, 372, 16], [272, 374, 18], [176, 384, 14], [226, 388, 14]].map(p => C(p[0], p[1], p[2], '#3A3F4B', { opacity: 0.9 })).join('')],
+    ['cardboard', 'Cardboard wings', 2.1, () => P('M166 210 L110 236 L114 258 L166 246 Z M234 210 L290 236 L286 258 L234 246 Z', '#C9A27A', { stroke: '#A07E58', stroke_width: 2 }) + G(166, 226, -20, 1, R(-10, -3, 20, 6, '#C7CFDC', { opacity: 0.9 })) + G(234, 226, 20, 1, R(-10, -3, 20, 6, '#C7CFDC', { opacity: 0.9 })) + S('M126 244 L150 238 M274 244 L250 238', '#A07E58', 1.5)],
+    ['junk', 'Space junk', -6.5, () => G(330, 380, 20, 1, R(-22, -22, 44, 44, '#E2E6EE', { rx: 5 }) + C(0, 4, 13, '#5A6070') + C(0, 4, 9, '#4DA3FF') + R(-18, -18, 20, 5, '#9AA5B8', { rx: 2 }) + C(14, -15, 2.5, RED))]
+  ]);
+
+  ADD('bedroom', [
+    ['window', 'Starry window', -2.5, () => R(18, 70, 64, 74, '#2B3550', { rx: 4, stroke: WHITE, stroke_width: 5 }) + S('M50 70 L50 144 M18 107 L82 107', WHITE, 4) + C(66, 88, 7, '#FFF3C4') + star(32, 124, 4, '#FFF3C4') + star(70, 128, 3, '#FFF3C4')],
+    ['guitar', 'Guitar', -0.5, () => G(250, 240, 20, 1, R(-3, -64, 6, 50, '#5A3D22') + R(-6, -72, 12, 10, '#3E2A1A', { rx: 2 }) + P('M0 -16 Q-20 -16 -18 2 Q-24 14 -16 24 Q0 34 16 24 Q24 14 18 2 Q20 -16 0 -16 Z', '#E07E00') + C(0, 4, 5, '#5A3D22') + S('M-1 -60 L-1 18 M1 -60 L1 18', '#E2E6EE', 0.8))],
+    ['plant', 'Plant', 0.5, () => P('M330 126 L356 126 L352 108 L334 108 Z', '#E07E00') + [[-12, -14, -30], [0, -20, 0], [12, -14, 30], [-6, -24, -12], [6, -24, 12]].map(l => G(343 + l[0], 108 + l[1], l[2], 1, E(0, 0, 5, 12, '#2F9B47'))).join('')],
+    ['puppy', 'Puppy on the bed', 1.5, () => G(176, 254, 0, 1, E(0, 6, 22, 12, '#F2D3A8') + C(-20, -4, 12, '#F2D3A8') + E(-30, -6, 5, 10, '#C98A4E') + E(-10, -8, 5, 10, '#C98A4E') + S('M-25 -6 Q-23 -4 -21 -6 M-19 -6 Q-17 -4 -15 -6', INK, 1.5) + C(-20, 1, 2, INK) + S('M22 4 Q32 -4 28 -12', '#F2D3A8', 5))]
+  ], [
+    ['homework', 'Pile of homework', 2.5, () => G(132, 346, -4, 1, R(-26, -4, 52, 10, WHITE, { stroke: '#C7CFDC', stroke_width: 2 }) + R(-24, -12, 48, 9, '#FFF1A8', { stroke: '#E2D08A', stroke_width: 2 }) + R(-27, -20, 50, 9, WHITE, { stroke: '#C7CFDC', stroke_width: 2 }) + '<text x="-2" y="-13" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="7" fill="' + RED + '">HOMEWORK</text>')],
+    ['alarm', 'Loud alarm clock', 2.6, () => G(186, 360, 0, 1, C(0, 0, 14, RED) + C(0, 0, 10, WHITE) + S('M0 0 L0 -7 M0 0 L5 2', INK, 2) + C(-11, -12, 5, GOLD) + C(11, -12, 5, GOLD) + S('M-24 -12 L-30 -18 M24 -12 L30 -18 M-26 0 L-34 0 M26 0 L34 0', INK, 2))],
+    ['socks', 'Smelly socks', 3.5, () => G(344, 330, -20, 1, P('M-6 -14 L4 -14 L4 0 Q4 6 12 6 Q16 10 12 14 L-2 14 Q-6 12 -6 6 Z', WHITE, { stroke: '#C7CFDC', stroke_width: 2 })) + G(364, 336, 30, 1, P('M-6 -14 L4 -14 L4 0 Q4 6 12 6 Q16 10 12 14 L-2 14 Q-6 12 -6 6 Z', '#B48CFF')) + S('M340 304 q-4 -8 0 -16 M356 306 q-4 -8 0 -16 M372 310 q-4 -8 0 -16', '#8BC34A', 2.5)]
+  ]);
+
+  ADD('racecar', [
+    ['crowd', 'Cheering crowd', -9.5, () => R(104, 170, 210, 122, '#9AA5B8') + S('M104 200 L314 200 M104 230 L314 230 M104 260 L314 260', '#7C8798', 3) + [0, 1, 2].map(r => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => C(120 + k * 23 + (r % 2) * 11, 190 + r * 30, 8, BRIGHT[(k + r * 2) % BRIGHT.length])).join('')).join('')],
+    ['headlights', 'Bright headlights', -0.5, () => P('M346 256 L400 236 L400 286 Z', '#FFF3C4', { opacity: 0.6 })],
+    ['mirrors', 'Wing mirrors', 2.5, o => R(272, 220, 6, 14, '#2B3550') + R(270, 212, 18, 12, o.dark, { rx: 4 })],
+    ['confetti', 'Confetti', 6, () => [[140, 60], [200, 110], [260, 40], [300, 100], [120, 140], [170, 30], [230, 150], [350, 60], [90, 30], [330, 130]].map((p, i) => G(p[0], p[1], i * 40, 1, R(-4, -2, 8, 4, BRIGHT[i % BRIGHT.length]))).join('')]
+  ], [
+    ['learner', 'L plates', 3.5, () => R(82, 252, 22, 22, WHITE, { rx: 2, stroke: '#C7CFDC', stroke_width: 1.5 }) + S('M89 256 L89 269 L98 269', RED, 4, { stroke_linecap: 'butt', stroke_linejoin: 'miter' })],
+    ['mud', 'Mud splatters', 4.5, () => [[150, 280, 12], [214, 268, 9], [326, 276, 8], [90, 282, 7], [250, 286, 6]].map((p, i) => G(p[0], p[1], i * 50, 1, P('M-' + p[2] + ' 0 Q-' + p[2] + ' -' + p[2] + ' 0 -' + p[2] + ' Q' + p[2] + ' -' + p[2] + ' ' + p[2] + ' 2 Q' + p[2] + ' ' + p[2] + ' 0 ' + p[2] + ' Q-' + p[2] + ' ' + p[2] + ' -' + p[2] + ' 0 Z', '#8C6239') + C(p[2] + 5, -4, 2.5, '#8C6239'))).join('')],
+    ['flat', 'Flat tyre', 5, () => P('M262 300 Q262 316 292 322 Q322 316 322 300 Z', INK) + E(292, 320, 34, 5, INK) + S('M278 312 L306 312', '#5A6070', 3, { stroke_dasharray: '3 3' })]
+  ]);
+
+  ADD('cake', [
+    ['presents', 'Presents', -2, () => R(296, 284, 44, 40, '#4DA3FF', { rx: 3 }) + R(314, 284, 8, 40, GOLD) + R(330, 300, 34, 26, '#7ED957', { rx: 3 }) + R(343, 300, 7, 26, RED)],
+    ['writing', 'Happy birthday writing', 2.2, () => '<text x="200" y="288" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="15" fill="#C2255C">Happy Birthday</text>'],
+    ['cupcake', 'Cupcake', 2.5, () => G(84, 324, 0, 1, P('M-14 0 L14 0 L10 18 L-10 18 Z', '#4DA3FF') + S('M-6 2 L-4 16 M0 2 L0 16 M6 2 L4 16', '#3B8BE0', 1.5) + P('M-16 2 Q-18 -10 -6 -12 Q0 -22 6 -12 Q18 -10 16 2 Z', '#FFD6E2') + C(0, -18, 4, '#E0202F'))],
+    ['sparklers', 'Sparklers', 5.5, o => { const y = o.h('layer') ? 192 : 252, w = o.h('layer') ? 50 : 70; return [-1, 1].map(s => S('M' + (200 + s * w) + ' ' + (y - 4) + ' L' + (200 + s * (w + 10)) + ' ' + (y - 50), '#9AA5B8', 2) + G(200 + s * (w + 10), y - 54, 0, 1, star(0, 0, 10, '#FFE34D') + S('M-12 -6 L-16 -8 M12 -6 L16 -8 M0 -14 L0 -18 M-10 8 L-14 12 M10 8 L14 12', '#FFB627', 2))).join(''); }]
+  ], [
+    ['swipe', 'Finger swipe', 2.3, () => R(222, 300, 50, 10, '#E8C09A', { rx: 5 }) + C(272, 305, 5, '#E8C09A')],
+    ['sprout', 'Sprout on top', 6.5, o => { const y = o.h('layer') ? 186 : 246; return G(224, y - 4, 0, 1, C(0, 0, 10, '#7FB13F') + S('M-7 -2 Q0 -8 7 -2 M-8 4 Q0 -2 8 4', '#5E8F26', 2)); }],
+    ['dog', 'Dog licking it', 9, () => G(52, 318, 0, 1, E(-8, 16, 24, 20, '#C98A4E') + C(6, -10, 18, '#C98A4E') + E(-8, -14, 7, 13, '#8C5A2E') + E(20, -18, 7, 13, '#8C5A2E', { transform: 'rotate(20 20 -18)' }) + C(2, -14, 2.4, INK) + C(14, -14, 2.4, INK) +
+      E(14, -4, 5, 4, INK) + P('M18 2 Q30 2 32 10 Q28 16 22 10 Z', '#FF6F91') + C(20, 26, 6, '#C98A4E') + C(30, 20, 6, '#C98A4E'))]
+  ]);
+
+  ADD('pancakes', [
+    ['juice', 'Orange juice', -1, () => P('M28 258 L62 258 L58 334 L32 334 Z', '#FFB627', { opacity: 0.9 }) + P('M28 258 L62 258 L61 268 L29 268 Z', '#FFD27A') + S('M28 258 L32 334 L58 334 L62 258', WHITE, 3, { opacity: 0.8 }) + S('M54 258 L66 228', RED, 4)],
+    ['mug', 'Hot chocolate', -1, () => R(336, 286, 40, 46, '#4DA3FF', { rx: 6 }) + S('M376 298 Q392 300 390 312 Q388 322 376 320', '#4DA3FF', 5) + E(356, 288, 18, 4, '#7B4A2E') + C(348, 284, 5, WHITE) + C(360, 282, 5, '#FFC2D1') + S('M348 270 q-4 -6 0 -12 M362 268 q-4 -6 0 -12', '#C7CFDC', 2.5)],
+    ['lemon', 'Lemon and sugar', 2.5, () => P('M146 360 Q160 336 178 360 Z', '#FFE34D', { stroke: '#F2CF2A', stroke_width: 2 }) + S('M162 358 L160 346 M162 358 L170 348 M162 358 L152 350', '#FFF1A8', 1.5) + [[186, 356], [190, 360], [194, 355], [198, 359]].map(p => R(p[0], p[1], 2.5, 2.5, WHITE)).join('')],
+    ['sprinkles', 'Sprinkles', 7.5, o => { const top = o.h('extra') ? 230 : 296; return [[128, top + 2], [150, top - 4], [174, top + 4], [222, top + 2], [246, top - 2], [268, top + 4], [194, top + 6], [286, top]].map((p, i) => G(p[0], p[1], i * 41, 1, R(-4.5, -1.8, 9, 3.6, BRIGHT[i % BRIGHT.length], { rx: 1.8 }))).join(''); }]
+  ], [
+    ['burnt', 'Burnt pancake', 0.5, o => { const top = o.h('extra') ? 230 : 296; return R(98 + (o.h('extra') ? 0 : 4), top, 204 - (o.h('extra') ? 0 : 8), 24, '#3A2418', { rx: 12 }) + R(110, top + 3, 180, 6, '#5A3A28', { rx: 3 }) + S('M140 ' + (top - 6) + ' q-6 -8 0 -16 M260 ' + (top - 6) + ' q6 -8 0 -16', '#9AA5B8', 3); }],
+    ['ketchup', 'Ketchup', 6.5, o => { const top = o.h('extra') ? 230 : 296; return S('M118 ' + (top + 2) + ' Q140 ' + (top - 12) + ' 160 ' + top + ' T200 ' + top + ' T240 ' + top + ' T282 ' + (top + 2), '#D7261E', 5); }],
+    ['sardine', 'A sardine', 7, o => { const top = o.h('extra') ? 230 : 296; return G(246, top - 8, -10, 1, E(0, 0, 22, 7, '#9AB4C8') + P('M-20 0 L-32 -8 L-32 8 Z', '#9AB4C8') + C(14, -1, 2, INK) + S('M-8 -2 L4 -2', '#7C98AE', 1.5)); }]
+  ]);
+
+  ADD('pirateship', [
+    ['island', 'Treasure island', -9, () => P('M300 290 Q340 262 390 290 Z', '#E9D29A') + S('M350 276 Q348 248 356 226', '#8C5A2E', 5) + [[-30, 6], [-14, -12], [12, -12], [28, 8]].map(l => P('M356 226 Q' + (356 + l[0] * 0.6) + ' ' + (222 + l[1] - 10) + ' ' + (356 + l[0]) + ' ' + (226 + l[1] + 6) + ' Q' + (356 + l[0] * 0.5) + ' ' + (226 + l[1] / 2) + ' 356 226 Z', '#2F9B47')).join('') + S('M330 282 L338 274 M330 274 L338 282', RED, 2.5)],
+    ['gulls', 'Seagulls', -8, () => S('M50 70 Q60 60 70 70 Q80 60 90 70 M100 40 Q108 32 116 40 Q124 32 132 40', WHITE, 3.5)],
+    ['lantern', 'Lantern', 2.5, () => S('M76 238 L76 208 L88 208', '#5A3D22', 3) + R(82, 208, 14, 20, GOLD, { rx: 3, fill: '#FFE08A', stroke: '#5A3D22', stroke_width: 2 }) + C(89, 218, 12, '#FFE08A', { opacity: 0.35 })],
+    ['mermaid', 'Mermaid friend', 6, () => G(170, 368, 0, 1, P('M0 0 Q-6 18 -20 24 Q-10 28 -2 20 Q4 28 14 26 Q4 18 6 0 Z', '#2EC4B6') + E(1, -6, 9, 10, SKIN) + C(1, -22, 9, SKIN) + S('M-8 -26 Q-14 -12 -10 0 M10 -26 Q16 -12 12 0', '#E63946', 5) + C(-2, -23, 1.5, INK) + C(4, -23, 1.5, INK) + S('M-1 -18 Q1 -16 3 -18', INK, 1.2))]
+  ], [
+    ['leak', 'Leaky hole', 3.5, () => E(244, 312, 9, 7, '#2B1A0E') + S('M244 312 Q256 300 266 316', '#7FD3FF', 4) + C(268, 322, 3, '#7FD3FF') + C(262, 328, 2, '#7FD3FF')],
+    ['tatty', 'Tatty old sail', 1.5, o => o.h('sails') ? [[170, 120, 14, 12, -6], [226, 150, 12, 14, 8], [184, 176, 16, 10, 4]].map(p => G(p[0], p[1], p[4], 1, R(-p[2] / 2, -p[3] / 2, p[2], p[3], '#C9A27A', { stroke: '#8C6A48', stroke_width: 1.5, stroke_dasharray: '2 2' }))).join('') + P('M236 186 L248 194 L240 200 Z', '#BFE6FF') :
+      S('M160 100 L240 100', '#5A3D22', 4) + P('M162 102 L238 102 L232 150 L220 140 L206 160 L190 144 L176 158 L166 146 Z', '#C9B79A')],
+    ['duck', 'Rubber duck', 5.5, () => G(284, 356, 0, 1, E(0, 4, 16, 10, '#FFD23F') + C(10, -8, 8, '#FFD23F') + P('M16 -8 L24 -6 L16 -4 Z', '#FF9F1C') + C(12, -10, 1.6, INK) + S('M-8 2 Q-2 6 4 2', '#E0B020', 2))]
+  ]);
+
+  /*@@ADD@@*/
+  MORE.forEach(c => { delete c.add; });
   const CATEGORIES = FIRST.concat(MORE);
 
   const api = { CATEGORIES, SEASONS, shade };

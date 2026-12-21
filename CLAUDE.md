@@ -16,9 +16,12 @@ background: here each build is drawn as one whole picture. More games will follo
   - $20 Challenge: `twenty.html` (screens and saved state), `twenty.js` (bidding rules, no page code) and
     `twenty-art.js` (the 24 challenges and their pictures). Each challenge has `draw(owned, { tint })`, which returns one SVG
     picture. Most are built with `scene()`: a background and a base, then each item at its own spot, layered by `z`.
-    Every challenge has 10 items. A challenge with `season` (Christmas, Halloween, Easter, summer: `SEASONS`) switches
-    on by itself in its months; the setup screen saves which ones the family changed (`off`, `seasonal`), so new
-    challenges start on.
+    Every challenge has 14 good items and at least 3 bad ones (`bad: true`, things nobody wants on it, like gummy worms on a
+    pizza; extra scene items go in with `ADD`). A game uses 10 (`PER_GAME`), 2 of them bad when the "Bad items" setting is
+    on, and items left out of that challenge's last 2 games come first (`recent` in the saved state), so a repeat feels
+    fresh. When adding items, ask "would someone want this on it?": if not, it's a bad item. A challenge with `season`
+    (Christmas, Halloween, Easter, summer: `SEASONS`) switches on by itself in its months; the setup screen saves which
+    ones the family changed (`off`, `seasonal`), so new challenges start on.
   - `face.svg`: the imposter (a sly bandit in a brim hat and bandana mask), used instead of an emoji so every phone
     shows the same face. `node tools/make_icons.js` builds `icon.svg` and the PNG icons from it.
   - `sw.js`: offline. **Bump `VERSION` when any app file changes, and list new files in `FILES`**, or phones keep

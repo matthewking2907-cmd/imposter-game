@@ -3,6 +3,9 @@
 (function(root){
   'use strict';
   const START = 20;   // each player's money
+  const PER_GAME = 10;   // items in a game
+  const BAD_PER_GAME = 2;   // of those, bad ones (when bad items are on)
+  const REMEMBER = 2;   // games of each challenge remembered, so the next one brings items not seen lately
 
   const ART = typeof module !== 'undefined' && module.exports ? require('./twenty-art.js') : root.TwentyArt;
   const CATEGORIES = ART.CATEGORIES, shade = ART.shade;
@@ -10,19 +13,34 @@
   const article = c => c.article !== undefined ? c.article : c.an ? 'an ' : 'a ';   // "a pizza", "an ice cream", "Santa's sleigh"
   const buildA = c => 'Build ' + article(c) + c.name;
   const short = c => c.short || c.name;   // "Amy's sleigh", not "Amy's Santa's sleigh"
-  const itemName = (cat, id) => (byId(cat).items.find(i => i.id === id) || { name: id }).name;
+  const itemOf = (cat, id) => byId(cat).items.find(i => i.id === id) || { id, name: id };
+  const itemName = (cat, id) => itemOf(cat, id).name;
+  const isBad = (cat, id) => !!itemOf(cat, id).bad;
+
+  /* Which items a game uses: PER_GAME of the category's items (BAD_PER_GAME of them bad, with bad items on).
+     Items left out of the last games come first, so playing the same challenge again brings fresh ones.
+     recent: the item lists of the last games of this category, newest first. */
+  function pick(cat, n, recent, rng){
+    const seen = id => (recent || []).reduce((k, list, age) => k + (list.indexOf(id) >= 0 ? (REMEMBER + 1 - age) : 0), 0);
+    return cat.slice().map(i => ({ id: i.id, k: seen(i.id) + rng() })).sort((a, b) => a.k - b.k).slice(0, n).map(i => i.id);
+  }
+  function chooseItems(catId, opts, rng){
+    const items = byId(catId).items, good = items.filter(i => !i.bad), bad = items.filter(i => i.bad);
+    const nBad = opts.bad ? Math.min(BAD_PER_GAME, bad.length) : 0;
+    return pick(good, PER_GAME - nBad, opts.recent, rng).concat(pick(bad, nBad, opts.recent, rng));
+  }
 
   // ---------- the bidding
-  /* A game: every item of the category comes up once, in a random order. One player opens with a bid of at least
+  /* A game: the chosen items come up once each, in a random order. One player opens with a bid of at least
      $1 (they start in turn: player `first` opens item 1, the other item 2, and so on). Then players take turns to
      raise or to let the other have it. Nobody can bid more than they have. With passing on, the opener may pass
      once and the other player has to open instead. Someone who has run out can't bid, so the other player has to
      take the item for $1; if both have run out, items are free, to whoever has fewer (the opener on a tie). */
   function newGame(catId, opts, rng){
     rng = rng || Math.random; opts = opts || {};
-    const cat = byId(catId), items = cat.items.map(i => i.id);
+    const items = chooseItems(catId, opts, rng);
     for(let i = items.length - 1; i > 0; i--){ const j = Math.floor(rng() * (i + 1)); [items[i], items[j]] = [items[j], items[i]]; }
-    const g = { cat: catId, items, i: 0, money: [START, START], owned: [[], []], paid: [[], []], first: opts.first ? 1 : 0, passing: !!opts.passing, log: [] };
+    const g = { cat: catId, items, i: 0, money: [START, START], owned: [[], []], paid: [[], []], first: opts.first ? 1 : 0, passing: !!opts.passing, bad: !!opts.bad, log: [] };
     return startItem(g);
   }
   function startItem(g){
@@ -65,7 +83,7 @@
   }
   function next(g){ g.i++; if(g.i >= g.items.length){ g.won = null; g.done = true; return g; } return startItem(g); }
 
-  const api = { START, CATEGORIES, SEASONS: ART.SEASONS, byId, article, buildA, short, itemName, newGame, options, act, next, shade };
+  const api = { START, PER_GAME, BAD_PER_GAME, REMEMBER, CATEGORIES, chooseItems, isBad, SEASONS: ART.SEASONS, byId, article, buildA, short, itemName, newGame, options, act, next, shade };
   if(typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Twenty = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -54,6 +54,7 @@
 .build ul { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .build li { background: var(--bg); border-radius: 999px; padding: 3px 10px; font-size: 14px; font-weight: 800; }
 .build li i { font-style: normal; color: var(--muted); }
+.build li.bad { background: var(--coral-soft); }
 .build .left { color: var(--muted); font-weight: 700; font-size: 15px; margin-top: 8px; }
 .build.best { box-shadow: var(--shadow), inset 0 0 0 6px var(--sun); }
 .trophy { font-size: 30px; }
@@ -78,7 +79,7 @@ const app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // ---- saved state (this phone only)
-const fresh = () => ({ names: ['', ''], passing: false, off: [], seasonal: {}, first: 0, last: null, wins: {}, game: null, screen: 'setup', best: null });
+const fresh = () => ({ names: ['', ''], passing: false, bad: false, recent: {}, off: [], seasonal: {}, first: 0, last: null, wins: {}, game: null, screen: 'setup', best: null });
 let S = load();
 function load(){
   try{
@@ -136,7 +137,9 @@ function setupView(){
     Object.keys(T.SEASONS).map(k => { const cs = T.CATEGORIES.filter(c => c.season === k); if(!cs.length) return '';
       return '<p class="season">' + esc(T.SEASONS[k].name) + (inSeason(cs[0]) ? ' <span class="now">now!</span>' : '') + '</p><div class="chips">' + cs.map(chip).join('') + '</div>'; }).join('') +
     '<label class="row" style="margin-top:10px"><span>Allow passing<small>Whoever starts an item can pass once, and the other player has to start instead</small></span>' +
-    '<span class="toggle"><input type="checkbox" data-act="passing"' + (S.passing ? ' checked' : '') + '><i></i></span></label></section>' +
+    '<span class="toggle"><input type="checkbox" data-act="passing"' + (S.passing ? ' checked' : '') + '><i></i></span></label>' +
+    '<label class="row"><span>Bad items<small>' + T.BAD_PER_GAME + ' of the ' + T.PER_GAME + ' items are ones nobody wants, like a smelly sock on the pizza. Someone still has to take them!</small></span>' +
+    '<span class="toggle"><input type="checkbox" data-act="bad"' + (S.bad ? ' checked' : '') + '><i></i></span></label></section>' +
 
     '<button class="big" data-act="start"' + (ready ? '' : ' disabled') + '>Draw a challenge! 🎲</button>' +
     '<p class="err" role="alert">' + esc(error) + '</p>' +
@@ -145,6 +148,7 @@ function setupView(){
     '<li>The items come up one at a time. Whoever starts has to bid at least $1' + (S.passing ? ' (or pass once)' : '') + '.</li>' +
     '<li>Then take turns to raise, or let the other player have it. The winner pays and it goes on their build.</li>' +
     '<li>Every item goes to someone, so spend wisely: run out of money and you can\'t stop the other player.</li>' +
+    (S.bad ? '<li>Watch out for the bad items! Whoever starts one has to bid $1, so try not to get stuck with it.</li>' : '') +
     '<li>At the end, look at both builds and decide whose is best!</li></ol></details>';
 }
 
@@ -152,7 +156,7 @@ function introView(g){
   const c = cat(g);
   return '<div class="screen intro"><p class="kicker">Your challenge is…</p><h1>Build ' + esc(T.article(c)) + '<span>' + esc(c.name) + '</span>! ' + c.emoji + '</h1>' +
     '<div class="pic">' + c.draw([], { tint: TINT[0] }) + '</div>' +
-    '<p class="sub">' + c.items.length + ' items to bid for. ' + name(0) + ' and ' + name(1) + ', you each have $' + T.START + '. ' + name(g.first) + ' starts.</p>' +
+    '<p class="sub">' + g.items.length + ' items to bid for' + (g.bad ? ', and ' + T.BAD_PER_GAME + ' of them are bad. ' : '. ') + name(0) + ' and ' + name(1) + ', you each have $' + T.START + '. ' + name(g.first) + ' starts.</p>' +
     '<button class="big" data-act="go">Start bidding! 💰</button><button class="link" data-act="quit">Back</button></div>';
 }
 
@@ -191,7 +195,7 @@ function bidView(g){
 function doneView(g){
   const c = cat(g);
   const build = i => '<div class="build' + (S.best === i ? ' best' : '') + '" style="--tint:' + TINT[i] + '"><h2>' + (S.best === i ? '<span class="trophy">🏆</span>' : dot(i)) + name(i) + '\'s ' + esc(T.short(c)) + '</h2>' + picture(g, i) +
-    '<ul>' + (g.owned[i].length ? g.owned[i].map((id, k) => '<li>' + esc(T.itemName(g.cat, id)) + ' <i>$' + g.paid[i][k] + '</i></li>').join('') : '<li>Just the plain ' + esc(T.short(c)) + '!</li>') + '</ul>' +
+    '<ul>' + (g.owned[i].length ? g.owned[i].map((id, k) => '<li' + (T.isBad(g.cat, id) ? ' class="bad"' : '') + '>' + (T.isBad(g.cat, id) ? '😬 ' : '') + esc(T.itemName(g.cat, id)) + ' <i>$' + g.paid[i][k] + '</i></li>').join('') : '<li>Just the plain ' + esc(T.short(c)) + '!</li>') + '</ul>' +
     '<p class="left">$' + g.money[i] + ' left</p></div>';
   return '<div class="screen"><h1>Ta-da! ' + c.emoji + '</h1><p class="sub">Here\'s what you built.</p><div class="builds">' + build(0) + build(1) + '</div>' +
     (S.best === null || S.best === undefined
@@ -209,7 +213,10 @@ function startGame(){
   if(!choices0.length){ error = 'Switch on at least one challenge.'; return render(); }
   const choices = choices0.length > 1 ? choices0.filter(id => id !== S.last) : choices0;
   const pick = choices[Math.floor(Math.random() * choices.length)];
-  S.game = T.newGame(pick, { passing: S.passing, first: S.first });
+  // the items of this challenge's last games, so this one brings fresh ones
+  const recent = Array.isArray(S.recent[pick]) ? S.recent[pick] : [];
+  S.game = T.newGame(pick, { passing: S.passing, first: S.first, bad: S.bad, recent });
+  S.recent[pick] = [S.game.items].concat(recent).slice(0, T.REMEMBER);
   S.first = 1 - S.first; S.last = pick; S.best = null; S.screen = 'intro'; amount = 1;
   save(); render();
 }
@@ -244,6 +251,7 @@ app.addEventListener('input', e => {
 });
 app.addEventListener('change', e => {
   if(e.target.dataset.act === 'passing'){ S.passing = e.target.checked; save(); render(); }
+  if(e.target.dataset.act === 'bad'){ S.bad = e.target.checked; save(); render(); }
   if(e.target.dataset.name !== undefined){ S.names[+e.target.dataset.name] = S.names[+e.target.dataset.name].trim(); save(); }
 });
 app.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.dataset.name !== undefined) e.target.blur(); });

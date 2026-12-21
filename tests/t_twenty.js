@@ -7,7 +7,8 @@ const T = require(path.join(__dirname, '..', 'app', 'twenty.js'));
 ok(T.CATEGORIES.length >= 24 && T.CATEGORIES.every(c => !c.season || T.SEASONS[c.season]), T.CATEGORIES.length + ' categories: ' + T.CATEGORIES.map(c => c.name).join(', '));
 for(const c of T.CATEGORIES){
   const ids = c.items.map(i => i.id);
-  ok(ids.length === 10 && new Set(ids).size === ids.length && new Set(c.items.map(i => i.name)).size === ids.length, c.name + ': ' + ids.length + ' items, all different');
+  const nBad = c.items.filter(i => i.bad).length;
+  ok(ids.length - nBad === 14 && nBad >= 3 && new Set(ids).size === ids.length && new Set(c.items.map(i => i.name)).size === ids.length, c.name + ': 14 items and ' + nBad + ' bad ones, all different');
   const base = c.draw([], {});
   const flat = ids.filter(id => c.draw([id], {}) === base);
   ok(!flat.length, c.name + ': every item shows in the picture' + (flat.length ? ' (not ' + flat.join(', ') + ')' : ''));
@@ -16,6 +17,32 @@ for(const c of T.CATEGORIES){
   let bad = 0;
   for(let k = 0; k < 300; k++){ const own = ids.filter(() => r() < 0.5); const s = c.draw(own, { tint: '#B48CFF' }); if(/NaN|undefined|Infinity/.test(s) || !/^<svg[\s\S]*<\/svg>$/.test(s)) bad++; }
   ok(!bad && !/NaN|undefined/.test(c.draw(ids, {})), c.name + ': 300 random mixes, every picture complete');
+}
+
+// ==== which items a game uses
+{
+  const r = rng(5);
+  let wrong = 0, repeats = 0, games = 0, worst = 0;
+  for(const c of T.CATEGORIES){
+    for(const bad of [false, true]){
+      const recent = [];
+      for(let n = 0; n < 12; n++){
+        const items = T.newGame(c.id, { bad, recent }, r).items, nBad = items.filter(id => T.isBad(c.id, id)).length;
+        if(items.length !== T.PER_GAME || new Set(items).size !== items.length || nBad !== (bad ? T.BAD_PER_GAME : 0)) wrong++;
+        // the good items not in the last game all come up in this one
+        if(recent.length){ const good = c.items.filter(i => !i.bad).map(i => i.id), fresh = good.filter(id => recent[0].indexOf(id) < 0);
+          if(fresh.some(id => items.indexOf(id) < 0)) wrong++;
+          const again = items.filter(id => recent[0].indexOf(id) >= 0 && !T.isBad(c.id, id)).length; repeats += again; worst = Math.max(worst, again); games++; }
+        recent.unshift(items); recent.length = Math.min(recent.length, T.REMEMBER);
+      }
+    }
+  }
+  ok(!wrong, 'every game: ' + T.PER_GAME + ' different items, ' + T.BAD_PER_GAME + ' bad ones only with bad items on, and every item left out last time comes up');
+  ok(worst <= T.PER_GAME - 4, 'playing the same challenge again: on average ' + (repeats / games).toFixed(1) + ' of the good items were in the game before (at most ' + worst + ')');
+  // over many games, every item still comes up
+  const seen = {}; const rr = rng(6);
+  for(let n = 0; n < 200; n++) T.newGame('pizza', { bad: true }, rr).items.forEach(id => { seen[id] = 1; });
+  eq(Object.keys(seen).length, T.byId('pizza').items.length, 'every item, good and bad, comes up sometimes');
 }
 
 // ==== bidding, case by case
@@ -60,7 +87,7 @@ for(const passing of [false, true]){
   let games = 0, problems = [], free = 0, prices = 0, items = 0;
   for(let n = 0; n < 4000; n++){
     const c = T.CATEGORIES[n % T.CATEGORIES.length];
-    const g = T.newGame(c.id, { passing, first: n % 2 }, r);
+    const g = T.newGame(c.id, { passing, first: n % 2, bad: n % 3 === 0 }, r);
     let moves = 0;
     while(!g.done){
       if(g.won){
@@ -73,7 +100,8 @@ for(const passing of [false, true]){
       else T.act(g, { type: 'bid', amount: o.min + Math.floor(r() * Math.min(4, o.max - o.min + 1)) });
       if(++moves > 500){ problems.push('stuck'); break; }
     }
-    const all = g.owned[0].concat(g.owned[1]).sort(), want = c.items.map(i => i.id).sort();
+    const all = g.owned[0].concat(g.owned[1]).sort(), want = g.items.slice().sort();
+    if(all.length !== T.PER_GAME) problems.push('not ' + T.PER_GAME + ' items');
     if(JSON.stringify(all) !== JSON.stringify(want)) problems.push('items ' + c.id);
     if(g.money.some(m => m < 0)) problems.push('money below 0');
     [0, 1].forEach(p => { if(T.START - g.paid[p].reduce((a, b) => a + b, 0) !== g.money[p]) problems.push('money adds up'); });

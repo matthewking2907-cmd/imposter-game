@@ -22,6 +22,13 @@ background: here each build is drawn as one whole picture. More games will follo
     fresh. When adding items, ask "would someone want this on it?": if not, it's a bad item. A challenge with `season`
     (Christmas, Halloween, Easter, summer: `SEASONS`) switches on by itself in its months; the setup screen saves which
     ones the family changed (`off`, `seasonal`), so new challenges start on.
+  - $20 Challenge pictures come in two styles, chosen on the setup screen (`style` in the saved state): Fun
+    (`twenty-art.js`, bright and cartoony, for younger players) and Real (`twenty-real.js`, for older ones: light from
+    the top left, gradients, soft shadows, natural colours, real skin tones). Pizza, castle and race car are drawn
+    afresh in Real; the others reuse their Fun scene's parts, re-lit shape by shape (`fromFun`), on a background of
+    their own where needed, and `CFG` replaces any part that doesn't re-light well (cut-outs in the background colour,
+    cartoon faces). New items need nothing extra unless they look wrong in Real: check both styles. Gradient names in
+    Real include the player's colour when they use it (`t_twenty` checks), since both builds share a page.
   - `face.svg`: the imposter (a sly bandit in a brim hat and bandana mask), used instead of an emoji so every phone
     shows the same face. `node tools/make_icons.js` builds `icon.svg` and the PNG icons from it.
   - `sw.js`: offline. **Bump `VERSION` when any app file changes, and list new files in `FILES`**, or phones keep

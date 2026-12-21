@@ -68,6 +68,7 @@
 <body>
 <div class="wrap" id="app" aria-live="polite"></div>
 <script src="twenty-art.js"></script>
+<script src="twenty-real.js"></script>
 <script src="twenty.js"></script>
 <script>
 'use strict';
@@ -79,7 +80,7 @@ const app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // ---- saved state (this phone only)
-const fresh = () => ({ names: ['', ''], passing: false, bad: false, recent: {}, off: [], seasonal: {}, first: 0, last: null, wins: {}, game: null, screen: 'setup', best: null });
+const fresh = () => ({ names: ['', ''], passing: false, bad: false, style: 'fun', recent: {}, off: [], seasonal: {}, first: 0, last: null, wins: {}, game: null, screen: 'setup', best: null });
 let S = load();
 function load(){
   try{
@@ -101,7 +102,8 @@ let amount = 1, error = '', nextName = 0;
 
 const name = i => esc(S.names[i]);
 const dot = i => '<span class="swatch" style="background:' + TINT[i] + '"></span>';
-const picture = (g, i, extra) => '<div class="pic">' + T.byId(g.cat).draw(extra || g.owned[i], { tint: TINT[i] }) + '</div>';
+const draw = (c, owned, tint) => T.drawIn(c, S.style, owned, { tint });
+const picture = (g, i, extra) => '<div class="pic">' + draw(T.byId(g.cat), extra || g.owned[i], TINT[i]) + '</div>';
 const cat = g => T.byId(g.cat);
 // which challenges can be drawn: everyday ones unless switched off; seasonal ones in their season, unless changed
 const inSeason = c => !!c.season && T.SEASONS[c.season].months.indexOf(new Date().getMonth() + 1) >= 0;
@@ -136,6 +138,9 @@ function setupView(){
     '<h3>Seasonal</h3><p class="note" style="margin:0 0 10px">These switch on by themselves at the right time of year.</p>' +
     Object.keys(T.SEASONS).map(k => { const cs = T.CATEGORIES.filter(c => c.season === k); if(!cs.length) return '';
       return '<p class="season">' + esc(T.SEASONS[k].name) + (inSeason(cs[0]) ? ' <span class="now">now!</span>' : '') + '</p><div class="chips">' + cs.map(chip).join('') + '</div>'; }).join('') +
+    '<div class="row" style="margin-top:12px"><span>Pictures<small>' + (S.style === 'real' ? 'Real: drawn with light, shadows and depth, for older players' : 'Fun: bright and cartoony, for younger players') + '</small></span>' +
+    '<div class="seg small" role="group" aria-label="Pictures"><button data-act="style" data-v="fun" aria-pressed="' + (S.style !== 'real') + '">Fun</button>' +
+    '<button data-act="style" data-v="real" aria-pressed="' + (S.style === 'real') + '">Real</button></div></div>' +
     '<label class="row" style="margin-top:10px"><span>Allow passing<small>Whoever starts an item can pass once, and the other player has to start instead</small></span>' +
     '<span class="toggle"><input type="checkbox" data-act="passing"' + (S.passing ? ' checked' : '') + '><i></i></span></label>' +
     '<label class="row"><span>Bad items<small>' + T.BAD_PER_GAME + ' of the ' + T.PER_GAME + ' items are ones nobody wants, like a smelly sock on the pizza. Someone still has to take them!</small></span>' +
@@ -155,7 +160,7 @@ function setupView(){
 function introView(g){
   const c = cat(g);
   return '<div class="screen intro"><p class="kicker">Your challenge is…</p><h1>Build ' + esc(T.article(c)) + '<span>' + esc(c.name) + '</span>! ' + c.emoji + '</h1>' +
-    '<div class="pic">' + c.draw([], { tint: TINT[0] }) + '</div>' +
+    '<div class="pic">' + draw(c, [], TINT[0]) + '</div>' +
     '<p class="sub">' + g.items.length + ' items to bid for' + (g.bad ? ', and ' + T.BAD_PER_GAME + ' of them are bad. ' : '. ') + name(0) + ' and ' + name(1) + ', you each have $' + T.START + '. ' + name(g.first) + ' starts.</p>' +
     '<button class="big" data-act="go">Start bidding! 💰</button><button class="link" data-act="quit">Back</button></div>';
 }
@@ -229,6 +234,7 @@ app.addEventListener('click', e => {
   // a quick double tap mustn't carry on to the next item or into a bid: these buttons wait a moment on a new screen
   if(Date.now() - viewAt < 450 && ['go', 'next', 'bid', 'letgo', 'pass', 'best'].indexOf(act) >= 0) return;
   if(act === 'fam'){ const empty = S.names[0].trim() ? (S.names[1].trim() ? nextName : 1) : 0; S.names[empty] = v; nextName = 1 - empty; }
+  else if(act === 'style'){ S.style = v === 'real' ? 'real' : 'fun'; }
   else if(act === 'cat'){ const c = T.byId(v); if(c.season) S.seasonal[v] = !isOn(c); else { const i = S.off.indexOf(v); if(i >= 0) S.off.splice(i, 1); else S.off.push(v); } }
   else if(act === 'start') return startGame();
   else if(act === 'go') S.screen = 'bid';

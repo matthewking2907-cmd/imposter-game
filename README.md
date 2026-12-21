@@ -14,7 +14,8 @@ Family party games for one phone. No sign-in, no adverts, nothing sent anywhere,
   pizza, the horns on the monster), and you decide whose is best. There are 24 challenges, from castles and pirate
   ships to movie night. The seasonal ones (Santa's sleigh, the Christmas tree, a Halloween pumpkin) switch on by
   themselves at the right time of year. Each challenge has more items than one game uses, so playing it again brings new
-  ones, and a setting mixes in bad items (a smelly sock on the pizza) that someone still has to take.
+  ones, and a setting mixes in bad items (a smelly sock on the pizza) that someone still has to take. Pictures come
+  in two styles: Fun (bright and cartoony) for younger players, and Real (light, shadows and depth) for older ones.
 
 ## Putting it on the phones
 The `app` folder is the whole thing. On GitHub, `.github/workflows/pages.yml` publishes it to GitHub Pages on every

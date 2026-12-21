@@ -174,6 +174,24 @@ const { ok, eq, done, serve, launch, shot, rng, PHONE, TABLET } = require('./_en
     await ctx.close();
   }
 
+  // ==== Real pictures: the same game, drawn with depth
+  for(const [size, scheme, name] of [[PHONE, 'light', 'phone-light'], [TABLET, 'dark', 'tablet-dark']]){
+    const { ctx, page } = await newPage(size, scheme, 'twenty.html');
+    await page.fill('[data-name="0"]', 'Gus'); await page.fill('[data-name="1"]', 'Hal');
+    await page.click('[data-act="style"][data-v="real"]');
+    ok(await page.getAttribute('[data-act="style"][data-v="real"]', 'aria-pressed') === 'true' && /Real/.test(await page.textContent('.row small')), name + ': Real pictures chosen');
+    if(name === 'phone-light') await shot(page, name + '-twenty-real-setup');
+    await page.click('[data-act="start"]');
+    ok(/id="ds"/.test(await page.innerHTML('.intro .pic')), name + ': the challenge is shown in the Real style');
+    await tap(page, '[data-act="go"]');
+    for(let k = 0; k < 4; k++){ await tap(page, '[data-act="bid"]'); if(await page.isVisible('[data-act="letgo"]')) await tap(page, '[data-act="letgo"]'); await tap(page, '[data-act="next"]'); }
+    ok((await page.$$eval('.side .pic svg', l => l.filter(x => /id="ds"/.test(x.outerHTML)).length)) === 2, name + ': both builds drawn in the Real style');
+    await shot(page, name + '-twenty-real-bid');
+    await page.reload();
+    ok(/id="ds"/.test(await page.innerHTML('.side .pic')), name + ': still Real after a reload');
+    await ctx.close();
+  }
+
   eq(errors, [], 'no errors in the pages');
   await browser.close(); site.close();
   done();

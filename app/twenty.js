@@ -9,6 +9,10 @@
 
   const ART = typeof module !== 'undefined' && module.exports ? require('./twenty-art.js') : root.TwentyArt;
   const CATEGORIES = ART.CATEGORIES, shade = ART.shade;
+  // the "Real" pictures (twenty-real.js), for older players: the same items, drawn with depth
+  const REAL = (typeof module !== 'undefined' && module.exports ? require('./twenty-real.js') : root.TwentyReal || { REAL: {} }).REAL;
+  // draw a category's picture in a style: 'fun' (twenty-art.js) or 'real'
+  const drawIn = (c, style, owned, opts) => (style === 'real' && REAL[c.id] ? REAL[c.id] : c.draw)(owned, opts);
   const byId = id => CATEGORIES.find(c => c.id === id);
   const article = c => c.article !== undefined ? c.article : c.an ? 'an ' : 'a ';   // "a pizza", "an ice cream", "Santa's sleigh"
   const buildA = c => 'Build ' + article(c) + c.name;
@@ -83,7 +87,7 @@
   }
   function next(g){ g.i++; if(g.i >= g.items.length){ g.won = null; g.done = true; return g; } return startItem(g); }
 
-  const api = { START, PER_GAME, BAD_PER_GAME, REMEMBER, CATEGORIES, chooseItems, isBad, SEASONS: ART.SEASONS, byId, article, buildA, short, itemName, newGame, options, act, next, shade };
+  const api = { REAL, drawIn, START, PER_GAME, BAD_PER_GAME, REMEMBER, CATEGORIES, chooseItems, isBad, SEASONS: ART.SEASONS, byId, article, buildA, short, itemName, newGame, options, act, next, shade };
   if(typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Twenty = api;
 })(typeof window !== 'undefined' ? window : globalThis);

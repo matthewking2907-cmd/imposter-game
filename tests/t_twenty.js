@@ -19,6 +19,22 @@ for(const c of T.CATEGORIES){
   ok(!bad && !/NaN|undefined/.test(c.draw(ids, {})), c.name + ': 300 random mixes, every picture complete');
 }
 
+// ==== the Real pictures: every challenge, every item
+for(const c of T.CATEGORIES){
+  const draw = T.REAL[c.id];
+  if(!draw){ ok(false, c.name + ': has Real pictures'); continue; }
+  const ids = c.items.map(i => i.id), base = draw([], {});
+  const flat = ids.filter(id => draw([id], {}) === base);
+  const r = rng(c.id.length * 13);
+  let bad = 0;
+  for(let k = 0; k < 200; k++){ const own = ids.filter(() => r() < 0.5); const s2 = draw(own, { tint: '#B48CFF' }); if(/NaN|undefined|Infinity/.test(s2) || !/^<svg[\s\S]*<\/svg>$/.test(s2)) bad++; }
+  // a picture in the player's colour mustn't share a colour gradient's name with the other player's
+  const a1 = draw(ids, { tint: '#4CC3A5' }), a2 = draw(ids, { tint: '#B48CFF' });
+  const grads = sv => (sv.match(/<(?:linear|radial)Gradient id="[^"]+"[\s\S]*?<\/(?:linear|radial)Gradient>/g) || []);
+  const clash = grads(a1).filter(g => { const id = g.match(/id="([^"]+)"/)[1]; const other = grads(a2).find(x => x.indexOf('id="' + id + '"') >= 0); return other && other !== g; });
+  ok(!flat.length && !bad && !clash.length, c.name + ': Real pictures, every item shows, 200 random mixes complete' + (flat.length ? ' (not ' + flat.join(', ') + ')' : '') + (clash.length ? ' (gradient names clash: ' + clash.map(g => g.match(/id="([^"]+)"/)[1]).join(', ') + ')' : ''));
+}
+
 // ==== which items a game uses
 {
   const r = rng(5);

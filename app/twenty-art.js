@@ -275,6 +275,8 @@
       const layer = list => list.slice().sort((a, b) => a.z - b.z).map(i => i.draw(o)).join('');
       return svg(bg, (back ? back(o) : '') + layer(on.filter(i => i.z < 0)) + build(o) + layer(on.filter(i => i.z >= 0)));
     };
+    // the parts, for the Real pictures (twenty-real.js), which draw the same items with depth
+    Object.defineProperty(c, 'parts', { value: { items, base: build, back, bg } });
     delete c.base; delete c.back; delete c.bad;
     return c;
   }

@@ -200,7 +200,10 @@ const fs = require('fs'), path = require('path');
     ok(!!(await page.$('[data-act="style"][data-v="photo"]')) === count > 0, 'Photo pictures offered only when there are photos (' + count + ' challenges have them)');
     await ctx.close();
   }
-  const plan = require(path.join(__dirname, '..', 'tools', 'photo-plan.js')).castle, png = fs.readFileSync(path.join(__dirname, '..', 'app', 'icon-192.png'));
+  const plan = require(path.join(__dirname, '..', 'tools', 'photo-plan.js')).castle;
+  // stand-in photos: grey boxes with the photo's name (the background a plain sky and grass)
+  const label = p => { const k = p.split('/').pop().replace('.webp', ''); return k === 'scene' ? '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192"><rect width="192" height="130" fill="#BFD9EE"/><rect y="130" width="192" height="62" fill="#9CC48A"/></svg>' :
+    '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192"><rect x="4" y="4" width="184" height="184" rx="16" fill="#9AA3B0" stroke="#5C6370" stroke-width="6"/><text x="96" y="108" font-family="Arial" font-size="34" text-anchor="middle" fill="#fff">' + k + '</text></svg>'; };
   const files = { scene: [192, 192], base: [192, 192] }, items = Object.keys(plan.items);
   items.filter(k => plan.items[k]).forEach(k => { files[k] = [192, 192]; });
   const stand = { castle: { files, layout: { base: [[136, 156, 264, 338]], items: Object.fromEntries(items.map((k, n) => [k, [[20 + (n * 23) % 300, 30 + (n * 37) % 260, 80 + (n * 23) % 300, 90 + (n * 37) % 260]]])) } } };
@@ -209,7 +212,7 @@ const fs = require('fs'), path = require('path');
     const page = await ctx.newPage(), asked = new Set();
     page.on('pageerror', e => errors.push(e.message));
     await ctx.route('**/twenty-photos.js', r => r.fulfill({ contentType: 'text/javascript', body: 'window.TwentyPhotos = ' + JSON.stringify(stand) + ';' }));
-    await ctx.route('**/photos/**', r => { asked.add(new URL(r.request().url()).pathname); return r.fulfill({ contentType: 'image/png', body: png }); });
+    await ctx.route('**/photos/**', r => { asked.add(new URL(r.request().url()).pathname); return r.fulfill({ contentType: 'image/svg+xml', body: label(new URL(r.request().url()).pathname) }); });
     await page.goto(site.url + 'twenty.html');
     const ids = await page.evaluate(() => window.Twenty.CATEGORIES.map(c => c.id));
     await page.evaluate(ids => localStorage.setItem('gamesbox-twenty', JSON.stringify({ names: ['Ivy', 'Jo'], off: ids.filter(id => id !== 'castle'), seasonal: Object.fromEntries(ids.map(id => [id, false])) })), ids);

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The $20 Challenge</title>
+<meta name="description" content="Two players, $20 each: bid for the best bits, build something brilliant, and see whose is best.">
+<meta name="theme-color" content="#EDF2F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141B2D" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="common.css">
+<style>
+.note-logo { width: 150px; height: 84px; display: inline-block; animation: wiggle 3s ease-in-out infinite; transform-origin: 50% 80%; }
+.names { display: grid; gap: 10px; }
+.names label { display: flex; align-items: center; gap: 10px; }
+.names input { flex: 1; min-width: 0; border: 2px solid var(--line); background: var(--bg); border-radius: 16px; padding: 12px 14px; font-size: 18px; font-weight: 700; outline: none; }
+.names input:focus { border-color: var(--grape); }
+.swatch { width: 18px; height: 18px; flex: none; border-radius: 50%; }
+.family { margin-top: 10px; }
+.family .chip { padding: 5px 11px; font-size: 14px; }
+/* the picture of a build */
+.pic svg { display: block; width: 100%; height: auto; }
+.intro .pic { width: min(300px, 80vw); margin: 0 auto; }
+.intro h1 span { color: var(--coral); }
+.item { display: flex; align-items: center; gap: 14px; background: var(--card); border-radius: 24px; padding: 12px; box-shadow: var(--shadow), inset 0 0 0 4px var(--card-edge); text-align: left; }
+.item .pic { width: 112px; flex: none; }
+.item h2 { font-size: 26px; }
+.item small { display: block; color: var(--muted); font-weight: 800; font-size: 14px; }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.side { background: var(--panel); border-radius: 22px; padding: 10px; box-shadow: var(--shadow), inset 0 0 0 3px transparent; transition: box-shadow .15s; }
+.side.turn { box-shadow: var(--shadow), inset 0 0 0 4px var(--tint); }
+.side .top { gap: 6px; margin-bottom: 8px; }
+.side b { font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.money { font-weight: 900; font-size: 17px; background: #DDF3C9; color: #2E6B24; border-radius: 999px; padding: 1px 10px; flex: none; }
+.side .pic { border-radius: 16px; overflow: hidden; }
+.say { font-weight: 800; font-size: 19px; }
+.say em { font-style: normal; color: var(--coral); }
+.stepper { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.stepper button { width: 54px; height: 54px; border-radius: 50%; border: 0; background: var(--grape-soft); color: var(--grape); font-size: 28px; font-weight: 900; }
+.stepper button:disabled { opacity: .35; }
+.stepper output { min-width: 96px; font-size: 40px; font-weight: 900; }
+.quick { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
+.quick button { border: 2px solid var(--line); background: transparent; border-radius: 999px; padding: 4px 12px; font-weight: 800; color: var(--muted); font-size: 15px; }
+.won { background: var(--mint-soft); color: var(--mint); border-radius: 22px; padding: 14px; font-weight: 900; font-size: 22px; }
+.won small { display: block; font-size: 15px; color: var(--muted); font-weight: 700; margin-top: 2px; }
+.builds { display: grid; gap: 14px; }
+.build { background: var(--panel); border-radius: 24px; padding: 14px; box-shadow: var(--shadow), inset 0 0 0 4px var(--tint); text-align: center; }
+.build h2 { font-size: 24px; margin-bottom: 8px; display: flex; justify-content: center; align-items: center; gap: 8px; }
+.build .pic { border-radius: 20px; overflow: hidden; max-width: 340px; margin: 0 auto; }
+.build ul { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.build li { background: var(--bg); border-radius: 999px; padding: 3px 10px; font-size: 14px; font-weight: 800; }
+.build li i { font-style: normal; color: var(--muted); }
+.build .left { color: var(--muted); font-weight: 700; font-size: 15px; margin-top: 8px; }
+.build.best { box-shadow: var(--shadow), inset 0 0 0 6px var(--sun); }
+.trophy { font-size: 30px; }
+@media (min-width: 700px) {
+  .builds { grid-template-columns: 1fr 1fr; }
+  .item .pic { width: 150px; }
+}
+@media (prefers-reduced-motion: reduce) { .note-logo { animation: none; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="app" aria-live="polite"></div>
+<script src="twenty.js"></script>
+<script>
+'use strict';
+const T = window.Twenty;
+const KEY = 'gamesbox-twenty';
+const TINT = ['#4CC3A5', '#B48CFF'];   // player 1 and player 2, in the pictures and round their name
+const NOTE = '<svg class="note-logo" viewBox="0 0 200 110" aria-hidden="true"><rect x="6" y="6" width="188" height="98" rx="14" fill="#7CC46A" stroke="#4F9A3F" stroke-width="5"/><rect x="20" y="20" width="160" height="70" rx="10" fill="none" stroke="#A9DD9A" stroke-width="4"/><circle cx="100" cy="55" r="27" fill="#A9DD9A"/><text x="100" y="68" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="38" fill="#2E6B24">$</text><text x="30" y="46" font-family="Nunito, sans-serif" font-weight="900" font-size="20" fill="#2E6B24">20</text><text x="170" y="84" text-anchor="end" font-family="Nunito, sans-serif" font-weight="900" font-size="20" fill="#2E6B24">20</text></svg>';
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+// ---- saved state (this phone only)
+const fresh = () => ({ names: ['', ''], passing: false, cats: T.CATEGORIES.map(c => c.id), first: 0, last: null, wins: {}, game: null, screen: 'setup', best: null });
+let S = load();
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && Array.isArray(s.names)) return Object.assign(fresh(), s); }catch(e){}
+  return fresh();
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+// the family's names from Imposter Game, to fill in with a tap
+function family(){
+  try{ const s = JSON.parse(localStorage.getItem('odd-sock')); return (s && Array.isArray(s.players) ? s.players : []).map(p => p.name); }catch(e){ return []; }
+}
+let amount = 1, error = '', nextName = 0;
+
+const name = i => esc(S.names[i]);
+const dot = i => '<span class="swatch" style="background:' + TINT[i] + '"></span>';
+const picture = (g, i, extra) => '<div class="pic">' + T.byId(g.cat).draw(extra || g.owned[i], { tint: TINT[i] }) + '</div>';
+const cat = g => T.byId(g.cat);
+
+// ---- screens
+let view = '', viewAt = 0;
+function render(){
+  const g = S.game;
+  app.innerHTML = S.screen === 'intro' ? introView(g) : S.screen === 'bid' ? bidView(g) : S.screen === 'done' ? doneView(g) : setupView();
+  const now = S.screen + (g ? g.i + (g.won ? 'w' : '') : '');
+  if(now !== view){ viewAt = view ? Date.now() : 0; view = now; window.scrollTo(0, 0); }
+}
+
+function setupView(){
+  const ready = S.names[0].trim() && S.names[1].trim() && S.names[0].trim().toLowerCase() !== S.names[1].trim().toLowerCase() && S.cats.length;
+  const fam = family().filter(n => S.names.indexOf(n) < 0);
+  const wins = Object.keys(S.wins).filter(n => S.wins[n]).sort((a, b) => S.wins[b] - S.wins[a]);
+  return '<a class="back" href="index.html">‹ All games</a>' +
+    '<header class="hero">' + NOTE + '<h1>The $20 <span>Challenge</span></h1>' +
+    '<p>Two players, $20 each. Bid for every item, build the best one, and see whose wins!</p></header>' +
+
+    '<section class="panel"><h2>Who\'s playing?</h2><div class="names">' +
+    [0, 1].map(i => '<label>' + dot(i) + '<input data-name="' + i + '" value="' + name(i) + '" placeholder="Player ' + (i + 1) + '" maxlength="16" autocomplete="off" enterkeyhint="done" aria-label="Player ' + (i + 1) + '"></label>').join('') + '</div>' +
+    (fam.length ? '<div class="chips family">' + fam.map(n => '<button class="chip" data-act="fam" data-v="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div><p class="note">Tap a name to fill it in.</p>' : '') +
+    (wins.length ? '<p class="note">Wins so far: ' + wins.map(n => esc(n) + ' ' + S.wins[n]).join(', ') + '</p>' : '') + '</section>' +
+
+    '<section class="panel"><h2>Challenges</h2><p class="note" style="margin:0 0 10px">One is drawn at random from these.</p><div class="chips">' +
+    T.CATEGORIES.map(c => '<button class="chip" data-act="cat" data-v="' + c.id + '" aria-pressed="' + (S.cats.indexOf(c.id) >= 0) + '">' + c.emoji + ' ' + T.buildA(c) + '</button>').join('') + '</div>' +
+    '<label class="row" style="margin-top:10px"><span>Allow passing<small>Whoever starts an item can pass once, and the other player has to start instead</small></span>' +
+    '<span class="toggle"><input type="checkbox" data-act="passing"' + (S.passing ? ' checked' : '') + '><i></i></span></label></section>' +
+
+    '<button class="big" data-act="start"' + (ready ? '' : ' disabled') + '>Draw a challenge! 🎲</button>' +
+    '<p class="err" role="alert">' + esc(error) + '</p>' +
+    '<details class="panel how"><summary>How to play</summary><ol>' +
+    '<li>A challenge is drawn, like "Build a pizza". You each have $20.</li>' +
+    '<li>The items come up one at a time. Whoever starts has to bid at least $1' + (S.passing ? ' (or pass once)' : '') + '.</li>' +
+    '<li>Then take turns to raise, or let the other player have it. The winner pays and it goes on their build.</li>' +
+    '<li>Every item goes to someone, so spend wisely: run out of money and you can\'t stop the other player.</li>' +
+    '<li>At the end, look at both builds and decide whose is best!</li></ol></details>';
+}
+
+function introView(g){
+  const c = cat(g);
+  return '<div class="screen intro"><p class="kicker">Your challenge is…</p><h1>Build ' + (c.an ? 'an' : 'a') + ' <span>' + esc(c.name) + '</span>! ' + c.emoji + '</h1>' +
+    '<div class="pic">' + c.draw([], { tint: TINT[0] }) + '</div>' +
+    '<p class="sub">' + c.items.length + ' items to bid for. ' + name(0) + ' and ' + name(1) + ', you each have $' + T.START + '. ' + name(g.first) + ' starts.</p>' +
+    '<button class="big" data-act="go">Start bidding! 💰</button><button class="link" data-act="quit">Back</button></div>';
+}
+
+function dots(g){
+  return '<div class="dots" aria-hidden="true">' + g.items.map((x, k) => '<i class="' + (k < g.i || (k === g.i && g.won) ? 'done' : k === g.i ? 'now' : '') + '"></i>').join('') + '</div>';
+}
+
+function bidView(g){
+  const c = cat(g), item = g.items[g.i], o = T.options(g);
+  const sides = '<div class="duo">' + [0, 1].map(i => '<div class="side' + (o && o.who === i ? ' turn' : '') + '" style="--tint:' + TINT[i] + '"><div class="top"><b>' + dot(i) + name(i) + '</b><span class="money">$' + g.money[i] + '</span></div>' + picture(g, i) + '</div>').join('') + '</div>';
+  const card = '<div class="item">' + picture(g, 0, [item]).replace('class="pic"', 'class="pic" aria-hidden="true"') + '<div><small>Item ' + (g.i + 1) + ' of ' + g.items.length + '</small><h2>' + esc(T.itemName(g.cat, item)) + '</h2></div></div>';
+  let play;
+  if(g.won){
+    const w = g.won, last = g.i === g.items.length - 1;
+    const why = w.how === 'free' ? 'You\'ve both run out of money, so it\'s free!' : w.how === 'top' ? name(1 - w.to) + ' can\'t go any higher.' : '';
+    play = '<div class="won">' + name(w.to) + ' gets it' + (w.price ? ' for $' + w.price : '') + '! 🎉' + (why ? '<small>' + why + '</small>' : '') + '</div>' +
+      '<button class="big" data-act="next">' + (last ? 'See the builds! 🎉' : 'Next item ▶') + '</button>';
+  } else {
+    const me = o.who, other = 1 - me;
+    amount = Math.min(Math.max(amount, o.min), o.max);
+    const say = !o.bid ? (g.forced ? name(other) + ' has no money left, so <em>' + name(me) + '</em> has to start.' : g.passed ? name(other) + ' passed, so <em>' + name(me) + '</em> has to start.' : '<em>' + name(me) + '</em>, you start the bidding.')
+      : name(other) + ' bids <em>$' + o.bid.amount + '</em>. ' + name(me) + ', raise or let them have it?';
+    play = '<p class="say">' + say + '</p>' +
+      (o.canRaise === false ? '' :
+        '<div class="stepper"><button data-act="less" aria-label="Less"' + (amount <= o.min ? ' disabled' : '') + '>−</button><output aria-live="polite">$' + amount + '</output>' +
+        '<button data-act="more" aria-label="More"' + (amount >= o.max ? ' disabled' : '') + '>+</button></div>' +
+        (o.max - o.min >= 5 ? '<div class="quick"><button data-act="plus" data-v="5">+$5</button><button data-act="plus" data-v="all">All $' + o.max + '</button></div>' : '') +
+        '<button class="big grape" data-act="bid">' + (o.bid ? 'Raise to $' : 'Bid $') + amount + '</button>') +
+      (o.canLetGo ? '<button class="big mint" data-act="letgo">Let ' + name(o.bid.by) + ' have it for $' + o.bid.amount + '</button>' : '') +
+      (o.canPass ? '<button class="big" data-act="pass" style="background:var(--line);color:var(--ink)">Pass</button>' : '');
+  }
+  return '<div class="screen"><p class="step">' + esc(T.buildA(c)) + ' ' + c.emoji + '</p>' + dots(g) + card + sides + play +
+    '<button class="link" data-act="quit">Stop this game</button></div>';
+}
+
+function doneView(g){
+  const c = cat(g);
+  const build = i => '<div class="build' + (S.best === i ? ' best' : '') + '" style="--tint:' + TINT[i] + '"><h2>' + (S.best === i ? '<span class="trophy">🏆</span>' : dot(i)) + name(i) + '\'s ' + esc(c.name) + '</h2>' + picture(g, i) +
+    '<ul>' + (g.owned[i].length ? g.owned[i].map((id, k) => '<li>' + esc(T.itemName(g.cat, id)) + ' <i>$' + g.paid[i][k] + '</i></li>').join('') : '<li>Just the plain ' + esc(c.name) + '!</li>') + '</ul>' +
+    '<p class="left">$' + g.money[i] + ' left</p></div>';
+  return '<div class="screen"><h1>Ta-da! ' + c.emoji + '</h1><p class="sub">Here\'s what you built.</p><div class="builds">' + build(0) + build(1) + '</div>' +
+    (S.best === null || S.best === undefined
+      ? '<section class="panel" style="margin:0"><h2>Whose ' + esc(c.name) + ' is best?</h2><p class="note" style="margin:0 0 12px">Everyone gets a say!</p><div class="two">' +
+        [0, 1].map(i => '<button class="big" style="background:' + TINT[i] + ';color:#1B2541" data-act="best" data-v="' + i + '">' + name(i) + '</button>').join('') + '</div>' +
+        '<button class="link" data-act="best" data-v="-1">Can\'t decide!</button></section>'
+      : '<div class="won">' + (S.best >= 0 ? name(S.best) + ' wins! 🏆' : 'It\'s a draw! 🤝') + '</div>' +
+        '<button class="big" data-act="start">Play again 🎲</button><button class="link" data-act="quit">Change players or challenges</button>') + '</div>';
+}
+
+// ---- a new game
+function startGame(){
+  error = '';
+  const pool = S.cats.filter(id => T.byId(id));
+  if(!pool.length){ error = 'Switch on at least one challenge.'; return render(); }
+  const choices = pool.length > 1 ? pool.filter(id => id !== S.last) : pool;
+  const pick = choices[Math.floor(Math.random() * choices.length)];
+  S.game = T.newGame(pick, { passing: S.passing, first: S.first });
+  S.first = 1 - S.first; S.last = pick; S.best = null; S.screen = 'intro'; amount = 1;
+  save(); render();
+}
+
+// ---- taps
+app.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if(!b || b.disabled || b.tagName === 'INPUT') return;
+  const act = b.dataset.act, v = b.dataset.v, g = S.game;
+  // a quick double tap mustn't carry on to the next item or into a bid: these buttons wait a moment on a new screen
+  if(Date.now() - viewAt < 450 && ['go', 'next', 'bid', 'letgo', 'pass', 'best'].indexOf(act) >= 0) return;
+  if(act === 'fam'){ const empty = S.names[0].trim() ? (S.names[1].trim() ? nextName : 1) : 0; S.names[empty] = v; nextName = 1 - empty; }
+  else if(act === 'cat'){ const i = S.cats.indexOf(v); if(i >= 0) S.cats.splice(i, 1); else S.cats.push(v); }
+  else if(act === 'start') return startGame();
+  else if(act === 'go') S.screen = 'bid';
+  else if(act === 'less') amount--;
+  else if(act === 'more') amount++;
+  else if(act === 'plus'){ const o = T.options(g); amount = v === 'all' ? o.max : Math.min(o.max, amount + 5); }
+  else if(act === 'bid' || act === 'letgo' || act === 'pass'){
+    T.act(g, act === 'bid' ? { type: 'bid', amount } : { type: act });
+    const o = T.options(g); if(o) amount = o.min;
+  }
+  else if(act === 'next'){ T.next(g); if(g.done) S.screen = 'done'; else amount = 1; }
+  else if(act === 'best'){ S.best = +v; if(S.best >= 0){ const n = S.names[S.best]; S.wins[n] = (S.wins[n] || 0) + 1; } }
+  else if(act === 'quit'){ if(S.screen === 'bid' && !confirm('Stop this game?')) return; S.game = null; S.screen = 'setup'; }
+  save(); render();
+});
+app.addEventListener('input', e => {
+  if(e.target.dataset.name !== undefined){ S.names[+e.target.dataset.name] = e.target.value.replace(/\s+/g, ' ').slice(0, 16); save();
+    const b = app.querySelector('[data-act="start"]');
+    if(b) b.disabled = !(S.names[0].trim() && S.names[1].trim() && S.names[0].trim().toLowerCase() !== S.names[1].trim().toLowerCase() && S.cats.length); }
+});
+app.addEventListener('change', e => {
+  if(e.target.dataset.act === 'passing'){ S.passing = e.target.checked; save(); render(); }
+  if(e.target.dataset.name !== undefined){ S.names[+e.target.dataset.name] = S.names[+e.target.dataset.name].trim(); save(); }
+});
+app.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.dataset.name !== undefined) e.target.blur(); });
+
+if(S.game && S.screen === 'setup') S.screen = 'bid';
+if(!S.game) S.screen = 'setup';
+render();
+if('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

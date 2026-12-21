@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Imposter Game</title>
+<meta name="description" content="A family word game: everyone gets the same secret word, except the imposter.">
+<meta name="theme-color" content="#EDF2F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141B2D" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="wrap" id="app" aria-live="polite"></div>
+<script src="words.js"></script>
+<script src="game.js"></script>
+<script>
+'use strict';
+const G = window.ImposterGame;
+const WORDS = G.allWords(window.IMPOSTER_WORDS);
+const WORD_BY_ID = Object.fromEntries(WORDS.map(w => [w.id, w]));
+const CATS = window.IMPOSTER_WORDS.map(c => ({ id: c.id, label: c.label, icon: c.icon }));
+const AVATARS = ['🦊', '🐼', '🐸', '🐯', '🐨', '🐵', '🦁', '🐷', '🐰', '🐻', '🐙', '🦄', '🐲', '🐧', '🦉', '🐢', '🦖', '🐝', '🐳', '🐞', '🐮', '🦋'];
+const FACE = '<img class="face" src="face.svg" alt="">';   // the bandit, in place of an emoji
+const KEY = 'odd-sock';   // the game's first name; kept so phones keep their players and scores
+const app = document.getElementById('app');
+
+// ---- saved state (this phone only)
+const fresh = () => ({ players: [], mode: 'kids', cats: CATS.map(c => c.id), hints: true, oddCount: 1, voting: 'group', history: [], scores: {}, seen: [], round: null });
+let S = load();
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && Array.isArray(s.players)) return Object.assign(fresh(), s); }catch(e){}
+  return fresh();
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const byId = id => S.players.find(p => p.id === id) || { id, name: '?', avatar: '❔' };
+const av = p => '<span class="av" aria-hidden="true">' + p.avatar + '</span>';
+const newId = () => Math.random().toString(36).slice(2, 10);
+const ids = () => S.players.map(p => p.id);
+const poolNow = () => G.pool(WORDS, S.mode, S.cats);
+let error = '', nameError = '';
+
+// ---- screens
+let view = '', viewAt = 0;
+function render(){
+  const r = S.round;
+  app.innerHTML = !r ? setupView() : r.screen === 'pass' ? passView(r) : r.screen === 'card' ? cardView(r)
+    : r.screen === 'clues' ? cluesView(r) : r.screen === 'vote' ? voteView(r) : r.screen === 'vpass' ? votePassView(r)
+    : r.screen === 'secret' ? secretVoteView(r) : r.screen === 'voted' ? votedView(r) : revealView(r);
+  // a new screen starts at the top (but ticking a setting doesn't jump the page)
+  const now = r ? r.screen + r.shown + '-' + (r.voter || 0) : 'setup';
+  if(now !== view){ viewAt = view ? Date.now() : 0; view = now; window.scrollTo(0, 0); }
+  wakeLock(!!r);
+}
+
+function setupView(){
+  const n = S.players.length, words = poolNow().length;
+  const kidsN = G.pool(WORDS, 'kids', S.cats).length, allN = G.pool(WORDS, 'all', S.cats).length;
+  return '<a class="back" href="index.html">‹ All games</a>' +
+    '<header class="hero"><img class="logo" src="face.svg" alt=""><h1>Imposter <span>Game</span></h1>' +
+    '<p>Everyone gets the same secret word, except the imposter. Can you spot who\'s bluffing?</p></header>' +
+
+    '<section class="panel"><h2>Who\'s playing?</h2><ul class="players">' +
+    S.players.map(p => '<li><button class="avatar" data-act="avatar" data-id="' + p.id + '" aria-label="Change ' + esc(p.name) + '\'s picture">' + p.avatar + '</button>' +
+      '<span class="name">' + esc(p.name) + '</span>' + (S.scores[p.id] ? '<span class="pts" title="points">' + S.scores[p.id] + '</span>' : '') +
+      '<button class="x" data-act="remove" data-id="' + p.id + '" aria-label="Remove ' + esc(p.name) + '">✕</button></li>').join('') +
+    '</ul><form class="add" data-form="add"><input name="name" placeholder="Add a name" maxlength="16" autocomplete="off" enterkeyhint="done" aria-label="Player name"' + (n >= 12 ? ' disabled' : '') + '>' +
+    '<button' + (n >= 12 ? ' disabled' : '') + '>Add</button></form>' +
+    (nameError ? '<p class="err" role="alert">' + esc(nameError) + '</p>' : '') + '<p class="note">' + (n < 3 ? 'Add ' + (3 - n) + ' more to play (3 to 12 players). ' : '3 to 12 players. ') + 'Tap a picture to change it.</p></section>' +
+
+    '<section class="panel"><h2>Words</h2><div class="seg" role="group" aria-label="Words">' +
+    '<button data-act="mode" data-v="kids" aria-pressed="' + (S.mode === 'kids') + '">🧒 Kids</button>' +
+    '<button data-act="mode" data-v="all" aria-pressed="' + (S.mode === 'all') + '">👪 Everyone</button></div>' +
+    '<p class="note">' + (S.mode === 'kids' ? 'Everyday words little ones know: ' + kidsN + ' to play with.' : 'Every word, harder ones too: ' + allN + ' to play with.') + '</p>' +
+    '<h3>Topics</h3><div class="chips">' +
+    CATS.map(c => '<button class="chip" data-act="cat" data-v="' + c.id + '" aria-pressed="' + (S.cats.indexOf(c.id) >= 0) + '">' + c.icon + ' ' + esc(c.label) + '</button>').join('') +
+    '</div>' + (S.cats.length < CATS.length ? '<button class="link" data-act="allcats" style="margin:10px 0 0;padding:4px 0">Switch every topic on</button>' : '') +
+    '</section>' +
+
+    '<section class="panel"><h2>The imposter</h2>' +
+    '<label class="row"><span>Give the imposter a hint<small>A word that fits the secret word without giving it away</small></span>' +
+    '<span class="toggle"><input type="checkbox" data-act="hints"' + (S.hints ? ' checked' : '') + '><i></i></span></label>' +
+    '<div class="row"><span>Imposters each round<small>Two imposters need 6 or more players</small></span><div class="seg small" role="group" aria-label="Imposters each round">' +
+    '<button data-act="odd" data-v="1" aria-pressed="' + (S.oddCount === 1 || n < 6) + '">1</button>' +
+    '<button data-act="odd" data-v="2" aria-pressed="' + (S.oddCount === 2 && n >= 6) + '"' + (n < 6 ? ' disabled' : '') + '>2</button></div></div>' +
+    '<div class="setting"><span>Voting</span><div class="seg" role="group" aria-label="Voting">' +
+    '<button data-act="voting" data-v="group" aria-pressed="' + (S.voting !== 'secret') + '">🗣️ Together</button>' +
+    '<button data-act="voting" data-v="secret" aria-pressed="' + (S.voting === 'secret') + '">🤫 Secret</button></div>' +
+    '<p class="note">' + (S.voting === 'secret' ? 'Pass the phone and everyone votes on their own. A point for each person who picks the imposter.'
+      : 'Talk it over and pick together. If you catch the imposter, everyone else gets a point.') + '</p></div></section>' +
+
+    '<button class="big" data-act="start"' + (n < 3 || !words ? ' disabled' : '') + '>Play! ' + FACE + '</button>' +
+    '<p class="err" role="alert">' + esc(error) + '</p>' +
+
+    '<details class="panel how"><summary>How to play</summary><ol>' +
+    '<li>Pass the phone round. Everyone looks at their card on their own.</li>' +
+    '<li>Everyone sees the same secret word and picture, except the <b>imposter</b>, who only gets a hint.</li>' +
+    '<li>Take turns to say one word or a short clue about the secret word. Not too obvious, or the imposter will guess it!</li>' +
+    (S.voting === 'secret' ? '<li>Pass the phone round again. Everyone secretly votes for who they think the imposter is.</li>'
+      : '<li>Talk it over and vote for who you think the imposter is.</li>') +
+    '<li>Caught? The imposter can still win a point by guessing the word.</li></ol>' +
+    '<p class="note">Points: the imposter gets 2 for getting away, or 1 for guessing the word when caught. ' +
+    (S.voting === 'secret' ? 'Everyone else gets 1 for voting for the imposter. The imposter is caught with the most votes; a tie means they got away.'
+      : 'Everyone else gets 1 when the imposter is caught.') + '</p></details>' +
+    (Object.keys(S.scores).some(k => S.scores[k]) ? '<button class="link" data-act="resetScores">Reset the scores</button>' : '');
+}
+
+function dots(r, at){
+  return '<div class="dots" aria-hidden="true">' + r.players.map((id, i) => '<i class="' + (i < at ? 'done' : i === at ? 'now' : '') + '"></i>').join('') + '</div>';
+}
+
+function passView(r){
+  const p = byId(r.players[r.shown]);
+  return '<div class="screen"><p class="step">Card ' + (r.shown + 1) + ' of ' + r.players.length + '</p>' + dots(r, r.shown) +
+    '<div class="bigav" aria-hidden="true">' + p.avatar + '</div><p class="kicker">Pass the phone to</p><h1>' + esc(p.name) + '</h1>' +
+    '<p class="sub">Make sure nobody else can see the screen.</p>' +
+    '<button class="big grape" data-act="show">I\'m ' + esc(p.name) + ', show me</button>' +
+    '<button class="link" data-act="quit">Stop this round</button></div>';
+}
+
+function cardView(r){
+  const id = r.players[r.shown], w = WORD_BY_ID[r.word], last = r.shown === r.players.length - 1;
+  const inner = r.odd.indexOf(id) >= 0
+    ? '<div class="pic" aria-hidden="true">' + FACE + '</div><p class="kicker">Shh! You\'re the</p><h1>Imposter!</h1>' +
+      '<p class="sub">You don\'t know the secret word. Listen to everyone\'s clues and try to blend in.</p>' +
+      (r.hint ? '<div class="hint"><span>Your hint</span><b>' + esc(r.hint) + '</b></div>' : '')
+    : '<div class="pic" aria-hidden="true">' + w.emoji + '</div><p class="kicker">The secret word is</p><h1>' + esc(w.word) + '</h1>' +
+      '<p class="sub">Think of a clue, but don\'t say the word!</p>';
+  return '<div class="screen"><div class="card" data-card="' + (r.odd.indexOf(id) >= 0 ? 'odd' : 'word') + '">' + inner + '</div>' +
+    '<button class="big grape" data-act="hide">' + (last ? 'Hide it, everyone\'s seen it' : 'Hide it and pass on') + '</button></div>';
+}
+
+function cluesView(r){
+  return '<div class="screen"><div class="bigav" aria-hidden="true">🗣️</div><h1>Clue time!</h1>' +
+    '<p class="sub">Go round in this order. Each person says one word or a short clue about the secret word.</p>' +
+    '<ol class="order">' + r.order.map((id, i) => '<li>' + av(byId(id)) + esc(byId(id).name) + (i === 0 ? '<em>starts</em>' : '') + '</li>').join('') + '</ol>' +
+    '<p class="sub">Go round twice if you like. Careful: the imposter is listening!</p>' +
+    '<button class="big" data-act="vote">Time to vote 🗳️</button><button class="link" data-act="quit">Stop this round</button></div>';
+}
+
+function voteView(r){
+  const need = r.odd.length;
+  return '<div class="screen"><h1>Who\'s the imposter?</h1>' +
+    '<p class="sub">' + (need === 1 ? 'Talk it over, then tap the person you all pick.' : 'There are 2 imposters. Talk it over, then tap the two people you all pick.') + '</p>' +
+    '<div class="grid">' + r.players.map(id => '<button class="pick" data-act="pick" data-id="' + id + '" aria-pressed="' + (r.accused.indexOf(id) >= 0) + '">' +
+      av(byId(id)) + esc(byId(id).name) + '</button>').join('') + '</div>' +
+    '<button class="big" data-act="reveal"' + (r.accused.length !== need ? ' disabled' : '') + '>Reveal! 🥁</button></div>';
+}
+
+// secret voting: pass the phone, each person picks on their own, then everyone looks together
+function votePassView(r){
+  const p = byId(r.players[r.voter]);
+  return '<div class="screen"><p class="step">Vote ' + (r.voter + 1) + ' of ' + r.players.length + '</p>' + dots(r, r.voter) +
+    '<div class="bigav" aria-hidden="true">' + p.avatar + '</div><p class="kicker">Pass the phone to</p><h1>' + esc(p.name) + '</h1>' +
+    '<p class="sub">Time to vote in secret. Make sure nobody else can see the screen.</p>' +
+    '<button class="big grape" data-act="vshow">I\'m ' + esc(p.name) + ', let me vote</button>' +
+    '<button class="link" data-act="quit">Stop this round</button></div>';
+}
+
+function secretVoteView(r){
+  const me = r.players[r.voter], last = r.voter === r.players.length - 1;
+  return '<div class="screen"><p class="kicker">' + esc(byId(me).name) + ', who\'s the imposter?</p><h1>Your secret vote</h1>' +
+    '<p class="sub">' + (r.odd.length === 1 ? 'Tap who you think it is.' : 'There are 2 imposters. Tap one you think it is.') + ' Nobody else will see.</p>' +
+    '<div class="grid">' + r.players.filter(id => id !== me).map(id => '<button class="pick" data-act="vpick" data-id="' + id + '" aria-pressed="' + (r.pending === id) + '">' +
+      av(byId(id)) + esc(byId(id).name) + '</button>').join('') + '</div>' +
+    '<button class="big grape" data-act="cast"' + (r.pending ? '' : ' disabled') + '>' + (last ? 'That\'s my vote' : 'That\'s my vote, pass on') + '</button></div>';
+}
+
+function votedView(r){
+  return '<div class="screen"><div class="bigav" aria-hidden="true">🗳️</div><h1>Everyone\'s voted!</h1>' +
+    '<p class="sub">Put the phone where everyone can see it.</p>' +
+    '<button class="big" data-act="reveal">Reveal! 🥁</button></div>';
+}
+
+function revealView(r){
+  const w = WORD_BY_ID[r.word];
+  const caught = r.odd.filter(id => r.accused.indexOf(id) >= 0);
+  const waiting = caught.filter(id => !(id in r.guessed));
+  const banner = caught.length === r.odd.length ? '<div class="banner caught">Caught! 🎉</div>'
+    : caught.length ? '<div class="banner away">One imposter got away! ' + FACE + '💨</div>' : '<div class="banner away">The imposter got away! ' + FACE + '💨</div>';
+  const socks = '<div class="socks">' + r.odd.map(id => {
+    const p = byId(id), isCaught = caught.indexOf(id) >= 0;
+    let more = '';
+    if(isCaught && !(id in r.guessed)) more = '<p>' + esc(p.name) + ', can you guess the secret word? Say it out loud!</p>' +
+      '<div class="two"><button class="big mint" data-act="guess" data-id="' + id + '" data-v="1">✅ Got it</button><button class="big grape" data-act="guess" data-id="' + id + '" data-v="0">❌ Not quite</button></div>';
+    else if(isCaught) more = '<p>' + (r.guessed[id] ? 'Guessed the word! 1 point.' : 'Didn\'t guess the word.') + '</p>';
+    else more = '<p>Got away! 2 points.</p>';
+    return '<div class="sock"><div class="who">' + av(p) + esc(p.name) + ' was the imposter</div>' + more + '</div>';
+  }).join('') + '</div>';
+  if(waiting.length) return '<div class="screen">' + banner + socks + '</div>';
+  // everyone's answered: the word, and the points (added once)
+  if(!r.scored){
+    r.pts = G.points(r.players, r.odd, r.accused, r.guessed, r.voting === 'secret' ? r.votes : undefined); r.scored = true;
+    Object.keys(r.pts).forEach(id => { S.scores[id] = (S.scores[id] || 0) + r.pts[id]; });
+    save();
+  }
+  const table = S.players.slice().sort((a, b) => (S.scores[b.id] || 0) - (S.scores[a.id] || 0))
+    .map(p => '<li>' + av(p) + esc(p.name) + (r.pts[p.id] ? ' <span class="plus">+' + r.pts[p.id] + '</span>' : '') + '<span class="n">' + (S.scores[p.id] || 0) + '</span></li>').join('');
+  return '<div class="screen">' + banner +
+    '<div class="answer"><div class="pic" aria-hidden="true">' + w.emoji + '</div><p class="kicker">The secret word was</p><h1>' + esc(w.word) + '</h1>' +
+    (r.hint ? '<p class="sub">The imposter\'s hint was "' + esc(r.hint) + '"</p>' : '') + '</div>' + socks +
+    (r.voting === 'secret' ? votesPanel(r) : '') +
+    '<section class="panel" style="margin:0"><h2>Scores</h2><ul class="scores">' + table + '</ul></section>' +
+    '<button class="big" data-act="next">Next round ▶</button><button class="link" data-act="quit">Change players or words</button></div>';
+}
+
+// who voted for whom, most votes first
+function votesPanel(r){
+  const n = G.countVotes(r.players, r.odd, r.votes).n;
+  const rows = r.players.slice().sort((a, b) => n[b] - n[a]).map(id => {
+    const by = r.players.filter(v => r.votes[v] === id).map(v => byId(v).avatar).join('');
+    return '<li>' + av(byId(id)) + esc(byId(id).name) + (by ? ' <span class="by" title="voted for by">' + by + '</span>' : '') +
+      '<span class="n">' + n[id] + '</span></li>';
+  }).join('');
+  return '<section class="panel" style="margin:0"><h2>Votes</h2><ul class="scores">' + rows + '</ul></section>';
+}
+
+// ---- a new round
+function startRound(){
+  error = '';
+  const players = ids();
+  if(players.length < 3){ error = 'You need at least 3 players.'; return render(); }
+  const pool = poolNow();
+  if(!pool.length){ error = 'Switch on at least one topic.'; return render(); }
+  const n = S.oddCount === 2 && players.length >= 6 ? 2 : 1;
+  const odd = G.pickImposters(players, S.history, n);
+  const first = G.pickStarter(players, odd, S.history);
+  const lastWord = S.history.length && S.history[S.history.length - 1].word;
+  const picked = G.pickWord(pool, S.seen, lastWord && WORD_BY_ID[lastWord] ? WORD_BY_ID[lastWord].cat : null);
+  S.seen = picked.seen.slice(-2000);
+  S.history.push({ odd, first, players, word: picked.word.id });
+  S.history = S.history.slice(-60);
+  S.round = { players, odd, first, order: G.clueOrder(players, first), word: picked.word.id, hint: S.hints ? G.pickHint(picked.word) : '',
+    shown: 0, screen: 'pass', accused: [], guessed: {}, scored: false, pts: null,
+    voting: S.voting === 'secret' ? 'secret' : 'group', votes: {}, voter: 0, pending: null };
+  save(); render();
+}
+
+// ---- taps
+app.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if(!b || b.disabled || b.tagName === 'INPUT') return;
+  const act = b.dataset.act, id = b.dataset.id, v = b.dataset.v, r = S.round;
+  // a quick double tap mustn't go straight past someone's card: the round's buttons wait half a second on a new screen
+  if(r && Date.now() - viewAt < 500 && ['show', 'hide', 'vote', 'vshow', 'cast', 'reveal', 'next', 'guess'].indexOf(act) >= 0) return;
+  if(act === 'avatar'){
+    const p = byId(id), used = S.players.map(x => x.avatar);
+    const i = AVATARS.indexOf(p.avatar);
+    for(let k = 1; k <= AVATARS.length; k++){ const a = AVATARS[(i + k) % AVATARS.length]; if(used.indexOf(a) < 0 || k === AVATARS.length){ p.avatar = a; break; } }
+  }
+  else if(act === 'remove'){ S.players = S.players.filter(p => p.id !== id); }
+  else if(act === 'mode') S.mode = v;
+  else if(act === 'cat'){ const i = S.cats.indexOf(v); if(i >= 0) S.cats.splice(i, 1); else S.cats.push(v); }
+  else if(act === 'allcats') S.cats = CATS.map(c => c.id);
+  else if(act === 'odd') S.oddCount = +v;
+  else if(act === 'voting') S.voting = v;
+  else if(act === 'resetScores'){ if(!confirm('Set everyone\'s score back to 0?')) return; S.scores = {}; }
+  else if(act === 'start' || act === 'next') return startRound();
+  else if(act === 'show') r.screen = 'card';
+  else if(act === 'hide'){ r.shown++; r.screen = r.shown >= r.players.length ? 'clues' : 'pass'; }
+  else if(act === 'vote') r.screen = r.voting === 'secret' ? 'vpass' : 'vote';
+  else if(act === 'vshow') r.screen = 'secret';
+  else if(act === 'vpick') r.pending = id;
+  else if(act === 'cast' && r.pending){
+    r.votes[r.players[r.voter]] = r.pending; r.pending = null; r.voter++;
+    if(r.voter < r.players.length) r.screen = 'vpass';
+    else { r.accused = G.countVotes(r.players, r.odd, r.votes).caught; r.screen = 'voted'; }
+  }
+  else if(act === 'pick'){
+    const i = r.accused.indexOf(id);
+    if(i >= 0) r.accused.splice(i, 1);
+    else { if(r.accused.length >= r.odd.length) r.accused.shift(); r.accused.push(id); }
+  }
+  else if(act === 'reveal') r.screen = 'reveal';
+  else if(act === 'guess') r.guessed[id] = v === '1';
+  else if(act === 'quit'){ if(r && !r.scored && r.screen !== 'pass' && !confirm('Stop this round? Nobody gets any points for it.')) return; S.round = null; }
+  error = ''; nameError = '';
+  save(); render();
+});
+app.addEventListener('change', e => {
+  if(e.target.dataset.act === 'hints'){ S.hints = e.target.checked; save(); }
+});
+app.addEventListener('submit', e => {
+  e.preventDefault();
+  const input = e.target.querySelector('input'), name = input.value.trim().replace(/\s+/g, ' ');
+  if(!name) return;
+  const same = S.players.find(p => p.name.toLowerCase() === name.toLowerCase());
+  if(same){ nameError = same.name + ' is already playing. Try adding an initial.'; render(); const i = app.querySelector('.add input'); if(i){ i.value = name; i.focus(); } return; }
+  if(S.players.length >= 12) return;
+  const used = S.players.map(p => p.avatar);
+  const free = AVATARS.filter(a => used.indexOf(a) < 0);
+  S.players.push({ id: newId(), name, avatar: free.length ? free[Math.floor(Math.random() * free.length)] : AVATARS[0] });
+  error = ''; nameError = ''; save(); render();
+  const again = app.querySelector('.add input'); if(again) again.focus();
+});
+
+// keep the screen on during a round (passing the phone round takes a while)
+let lock = null;
+async function wakeLock(on){
+  try{
+    if(on && !lock && 'wakeLock' in navigator && document.visibilityState === 'visible'){ lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); }
+    else if(!on && lock){ await lock.release(); lock = null; }
+  }catch(e){ lock = null; }
+}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') wakeLock(!!S.round); });
+
+// a round left half-way (the page reloaded) picks up at a pass screen, never on someone's card or secret vote
+if(S.round && S.round.screen === 'card') S.round.screen = 'pass';
+if(S.round && S.round.screen === 'secret'){ S.round.screen = 'vpass'; S.round.pending = null; }
+render();
+if('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

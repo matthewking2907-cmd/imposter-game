@@ -3,472 +3,57 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Imposter Game</title>
-<meta name="description" content="A family word game: everyone gets the same secret word, except the imposter.">
+<title>Viral Gamesbox</title>
+<meta name="description" content="Family party games for one phone: Imposter Game, the $20 Challenge and more.">
 <meta name="theme-color" content="#EDF2F9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141B2D" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="common.css">
 <style>
-@font-face { font-family: 'Nunito'; src: url('fonts/nunito.woff2') format('woff2'); font-weight: 200 1000; font-display: swap; }
-/* Light: navy and bandana red. Dark: "night heist", navy with red and gold. coral = the main red, grape = the second
-   colour (navy blue, or gold in the dark), each with an -ink for text on it. */
-:root {
-  --bg: #EDF2F9; --dots: #DCE4F1; --ink: #1B2541; --muted: #5B6684; --panel: #FFFFFF; --line: #D8E0ED;
-  --coral: #E63946; --coral-ink: #FFFFFF; --coral-soft: #FDE2E4;
-  --grape: #2F4A9E; --grape-ink: #FFFFFF; --grape-soft: #E1E8FA; --mint: #1E9E72; --mint-ink: #FFFFFF; --mint-soft: #DAF3E8; --sun: #FFC23D; --sky: #E1EEFF;
-  --card: #FFFFFF; --card-edge: #FFC23D; --shadow: 0 6px 0 rgba(27,37,65,.08), 0 10px 24px rgba(27,37,65,.08);
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141B2D; --dots: #1B2439; --ink: #F5F1E6; --muted: #A9B0C4; --panel: #1F2840; --line: #2E3955;
-    --coral: #E63946; --coral-ink: #FFFFFF; --coral-soft: #47222B;
-    --grape: #FFC23D; --grape-ink: #2B1E00; --grape-soft: #3B3420; --mint: #3DCB8A; --mint-ink: #0B2A1D; --mint-soft: #183A2E; --sun: #FFC23D; --sky: #22324F;
-    --card: #1F2840; --card-edge: #FFC23D; --shadow: 0 6px 0 rgba(0,0,0,.25), 0 10px 24px rgba(0,0,0,.3);
-  }
-}
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0; min-height: 100vh; min-height: 100dvh; color: var(--ink); font-family: 'Nunito', system-ui, sans-serif; font-size: 18px; line-height: 1.4;
-  background-color: var(--bg); background-image: radial-gradient(var(--dots) 2.5px, transparent 2.5px); background-size: 28px 28px;
-  -webkit-tap-highlight-color: transparent; overflow-x: hidden;
-}
-button, input { font: inherit; color: inherit; }
-button { cursor: pointer; }
-.wrap { max-width: 600px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom)); }
-h1, h2, h3 { margin: 0; line-height: 1.15; font-weight: 900; }
-p { margin: 0; }
-.panel { background: var(--panel); border-radius: 24px; padding: 18px; margin: 16px 0; box-shadow: var(--shadow); }
-.panel h2 { font-size: 22px; margin-bottom: 12px; }
-.panel h3 { font-size: 17px; margin: 16px 0 8px; }
-.note { color: var(--muted); font-size: 15px; margin-top: 10px; }
-
-/* the big friendly buttons */
-.big {
-  display: block; width: 100%; border: 0; border-radius: 22px; padding: 18px 20px; font-size: 22px; font-weight: 900;
-  background: var(--coral); color: var(--coral-ink); box-shadow: 0 5px 0 rgba(0,0,0,.18); transition: transform .08s, box-shadow .08s;
-}
-.big:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.18); }
-.big:disabled { opacity: .45; cursor: default; transform: none; }
-.big.grape { background: var(--grape); color: var(--grape-ink); }
-.big.mint { background: var(--mint); color: var(--mint-ink); }
-.big + .big { margin-top: 12px; }
-.link { display: block; margin: 16px auto 0; background: none; border: 0; color: var(--muted); font-weight: 800; font-size: 16px; text-decoration: underline; text-underline-offset: 3px; padding: 8px; }
-
-/* setup */
-.hero { text-align: center; padding: 12px 8px 0; }
-.face { width: 1.15em; height: 1.15em; vertical-align: -.25em; }
-.logo { width: 108px; height: 108px; display: inline-block; animation: wiggle 3s ease-in-out infinite; transform-origin: 50% 80%; }
-@keyframes wiggle { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-10deg); } 90% { transform: rotate(8deg); } 95% { transform: rotate(-4deg); } }
-.hero h1 { font-size: 46px; letter-spacing: -.5px; margin-top: 4px; }
-.hero h1 span { color: var(--coral); }
-.hero p { color: var(--muted); font-size: 17px; max-width: 30em; margin: 6px auto 0; }
-.players { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.players li { display: flex; align-items: center; gap: 10px; background: var(--bg); border-radius: 18px; padding: 6px 6px 6px 6px; }
-.avatar { width: 48px; height: 48px; flex: none; border-radius: 50%; border: 0; background: var(--panel); font-size: 28px; line-height: 48px; padding: 0; box-shadow: inset 0 0 0 2px var(--line); }
-.players .name { flex: 1; min-width: 0; font-weight: 800; font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pts { font-weight: 900; font-size: 15px; background: var(--sun); color: #3A2A00; border-radius: 999px; padding: 2px 10px; }
-.x { width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 20px; font-weight: 900; }
-.add { display: flex; gap: 8px; margin-top: 10px; }
-.add input { flex: 1; min-width: 0; border: 2px solid var(--line); background: var(--bg); border-radius: 16px; padding: 12px 14px; font-size: 18px; font-weight: 700; outline: none; }
-.add input:focus { border-color: var(--grape); }
-.add button { border: 0; border-radius: 16px; padding: 0 20px; font-weight: 900; background: var(--grape); color: var(--grape-ink); font-size: 18px; }
-.seg { display: flex; background: var(--bg); border-radius: 18px; padding: 4px; gap: 4px; }
-.seg button { flex: 1; border: 0; background: transparent; border-radius: 14px; padding: 12px 8px; font-weight: 900; font-size: 18px; color: var(--muted); }
-.seg button[aria-pressed="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 2px 0 rgba(0,0,0,.08), inset 0 0 0 2px var(--grape); }
-.seg button:disabled { opacity: .4; }
-.seg.small { flex: none; width: 128px; }
-.seg.small button { padding: 8px; }
-.setting { border-top: 2px dashed var(--line); padding-top: 14px; margin-top: 6px; }
-.setting > span { display: block; font-weight: 800; margin-bottom: 8px; }
-.setting .note { margin-top: 8px; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { border: 2px solid var(--line); background: transparent; border-radius: 999px; padding: 7px 13px; font-weight: 800; font-size: 15px; color: var(--muted); }
-.chip[aria-pressed="true"] { background: var(--grape-soft); border-color: var(--grape); color: var(--ink); }
-.row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 0; }
-.row + .row { border-top: 2px dashed var(--line); padding-top: 14px; margin-top: 6px; }
-.row > span { font-weight: 800; }
-.row small { display: block; font-weight: 600; color: var(--muted); font-size: 14px; }
-.toggle { position: relative; width: 60px; height: 36px; flex: none; }
-.toggle input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.toggle i { position: absolute; inset: 0; border-radius: 999px; background: var(--line); transition: background .15s; pointer-events: none; }
-.toggle i::after { content: ''; position: absolute; top: 4px; left: 4px; width: 28px; height: 28px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s; }
-.toggle input:checked + i { background: var(--mint); }
-.toggle input:checked + i::after { transform: translateX(24px); }
-.toggle input:focus-visible + i { outline: 3px solid var(--grape); outline-offset: 2px; }
-.how summary { font-weight: 900; font-size: 20px; cursor: pointer; }
-.how ol { padding-left: 22px; margin: 12px 0 0; }
-.how li { margin: 6px 0; }
-.err { color: var(--coral); font-weight: 800; font-size: 15px; margin-top: 8px; min-height: 1em; }
-
-/* pass the phone, and the secret card */
-.screen { min-height: calc(100dvh - 44px); display: flex; flex-direction: column; justify-content: center; text-align: center; gap: 14px; }
-.step { color: var(--muted); font-weight: 800; font-size: 15px; }
-.dots { display: flex; justify-content: center; gap: 6px; }
-.dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
-.dots i.done { background: var(--mint); }
-.dots i.now { background: var(--coral); transform: scale(1.3); }
-.bigav { width: 132px; height: 132px; margin: 6px auto; border-radius: 50%; background: var(--panel); box-shadow: var(--shadow); font-size: 76px; line-height: 132px; }
-.kicker { color: var(--muted); font-weight: 800; font-size: 17px; text-transform: none; }
-.screen h1 { font-size: 40px; overflow-wrap: anywhere; }
-.screen .sub { color: var(--muted); font-size: 17px; }
-.card {
-  background: var(--card); border-radius: 28px; padding: 26px 20px; box-shadow: var(--shadow), inset 0 0 0 4px var(--card-edge);
-  animation: flip .35s ease-out;
-}
-@keyframes flip { from { transform: perspective(800px) rotateY(80deg); opacity: 0; } to { transform: none; opacity: 1; } }
-.card .pic { font-size: 120px; line-height: 1.1; }
-.card .pic .face { width: 150px; height: 150px; vertical-align: 0; }
-.card h1 { font-size: 42px; margin: 4px 0 10px; }
-.card .sub { font-size: 17px; }
-.hint { margin: 16px auto 0; display: inline-block; background: var(--sky); border-radius: 18px; padding: 10px 18px; }
-.hint span { display: block; font-size: 14px; font-weight: 800; color: var(--muted); }
-.hint b { font-size: 26px; font-weight: 900; }
-
-/* clues, vote, reveal */
-.order { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; counter-reset: n; text-align: left; }
-.order li { counter-increment: n; display: flex; align-items: center; gap: 12px; background: var(--panel); border-radius: 18px; padding: 8px 14px 8px 10px; box-shadow: var(--shadow); font-weight: 800; font-size: 19px; }
-.order li::before { content: counter(n); width: 30px; height: 30px; flex: none; border-radius: 50%; background: var(--grape-soft); color: var(--grape); text-align: center; line-height: 30px; font-weight: 900; font-size: 16px; }
-.order .av { font-size: 30px; }
-.order em { margin-left: auto; font-style: normal; font-size: 14px; background: var(--sun); color: #3A2A00; padding: 2px 10px; border-radius: 999px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
-.pick { border: 0; border-radius: 22px; background: var(--panel); box-shadow: var(--shadow), inset 0 0 0 3px transparent; padding: 14px 8px; font-weight: 900; font-size: 17px; overflow-wrap: anywhere; }
-.pick .av { display: block; font-size: 48px; line-height: 1.1; }
-.pick[aria-pressed="true"] { background: var(--coral-soft); box-shadow: var(--shadow), inset 0 0 0 3px var(--coral); }
-.banner { border-radius: 24px; padding: 16px; font-weight: 900; font-size: 26px; }
-.banner.caught { background: var(--mint-soft); color: var(--mint); }
-.banner.away { background: var(--coral-soft); color: var(--coral); }
-.socks { display: grid; gap: 10px; }
-.sock { background: var(--panel); border-radius: 22px; padding: 14px; box-shadow: var(--shadow); }
-.sock .who { font-size: 22px; font-weight: 900; }
-.sock .who .av { font-size: 34px; vertical-align: middle; margin-right: 6px; }
-.sock p { margin-top: 6px; color: var(--muted); font-weight: 700; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-.two .big { font-size: 18px; padding: 14px 10px; margin: 0; }
-.answer { background: var(--card); border-radius: 28px; padding: 18px; box-shadow: var(--shadow), inset 0 0 0 4px var(--card-edge); animation: flip .35s ease-out; }
-.answer .pic { font-size: 84px; line-height: 1.1; }
-.answer h1 { font-size: 36px; }
-.scores { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; text-align: left; }
-.scores li { display: flex; align-items: center; gap: 10px; font-weight: 800; padding: 6px 4px; }
-.scores li + li { border-top: 2px dashed var(--line); }
-.scores .av { font-size: 26px; }
-.scores .n { margin-left: auto; font-weight: 900; font-size: 20px; }
-.scores .by { font-size: 16px; letter-spacing: 2px; background: var(--bg); border-radius: 999px; padding: 1px 8px; }
-.scores .plus { font-size: 14px; font-weight: 900; color: var(--mint); background: var(--mint-soft); border-radius: 999px; padding: 1px 8px; }
-.top { display: flex; justify-content: space-between; align-items: center; }
-.top .link { margin: 0; }
-@media (min-width: 700px) {
-  .wrap { padding-top: 32px; }
-  .hero h1 { font-size: 56px; }
-  .card .pic { font-size: 150px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .logo, .card, .answer { animation: none; }
-  .big { transition: none; }
-}
+.boxlogo { width: 132px; height: 112px; display: inline-block; animation: wiggle 3s ease-in-out infinite; transform-origin: 50% 90%; }
+.games { display: grid; gap: 14px; margin-top: 18px; }
+.game { display: flex; align-items: center; gap: 16px; background: var(--panel); border-radius: 24px; padding: 14px 16px; box-shadow: var(--shadow); color: var(--ink); text-decoration: none; transition: transform .08s; }
+.game:active { transform: translateY(2px); }
+.game .pic { width: 84px; height: 84px; flex: none; border-radius: 20px; background: var(--bg); display: grid; place-items: center; }
+.game .pic img, .game .pic svg { width: 72px; height: 72px; }
+.game h2 { font-size: 23px; }
+.game p { color: var(--muted); font-size: 15px; font-weight: 600; margin-top: 2px; }
+.game .who { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 900; color: var(--grape); background: var(--grape-soft); border-radius: 999px; padding: 2px 10px; }
+.soon { text-align: center; color: var(--muted); font-weight: 700; font-size: 15px; margin-top: 18px; }
 </style>
 </head>
 <body>
-<div class="wrap" id="app" aria-live="polite"></div>
-<script src="words.js"></script>
-<script src="game.js"></script>
+<div class="wrap">
+  <header class="hero">
+    <svg class="boxlogo" viewBox="0 0 200 170" aria-hidden="true">
+      <path d="M42 28 L46 40 L58 44 L46 48 L42 60 L38 48 L26 44 L38 40 Z" fill="#FFC23D"/>
+      <path d="M160 14 L163 24 L173 27 L163 30 L160 40 L157 30 L147 27 L157 24 Z" fill="#FFC23D"/>
+      <path d="M104 4 L106 11 L113 13 L106 15 L104 22 L102 15 L95 13 L102 11 Z" fill="#FFC23D"/>
+      <path d="M40 82 L160 82 L160 150 Q160 160 150 160 L50 160 Q40 160 40 150 Z" fill="#E63946"/>
+      <path d="M40 82 L160 82 L160 96 L40 96 Z" fill="#1B2541" opacity=".35"/>
+      <rect x="91" y="82" width="18" height="78" fill="#FFC23D"/>
+      <circle cx="84" cy="88" r="9" fill="#FFFFFF"/><circle cx="116" cy="88" r="9" fill="#FFFFFF"/>
+      <circle cx="87" cy="90" r="4.5" fill="#1B2541"/><circle cx="119" cy="90" r="4.5" fill="#1B2541"/>
+      <g transform="rotate(-12 40 78)"><rect x="30" y="52" width="142" height="26" rx="7" fill="#E63946"/><rect x="30" y="52" width="142" height="9" rx="4" fill="#FF6B76"/><rect x="92" y="52" width="18" height="26" fill="#FFC23D"/></g>
+    </svg>
+    <h1>Viral <span>Gamesbox</span></h1>
+    <p>Party games for the whole family, on one phone. Pick a game!</p>
+  </header>
+  <nav class="games">
+    <a class="game" href="imposter.html">
+      <span class="pic"><img src="face.svg" alt=""></span>
+      <span><h2>Imposter Game</h2><p>Everyone gets the secret word except the imposter. Can you spot the bluffer?</p><span class="who">3 to 12 players</span></span>
+    </a>
+    <a class="game" href="twenty.html">
+      <span class="pic"><svg viewBox="0 0 200 110" aria-hidden="true"><rect x="6" y="6" width="188" height="98" rx="14" fill="#7CC46A" stroke="#4F9A3F" stroke-width="5"/><rect x="20" y="20" width="160" height="70" rx="10" fill="none" stroke="#A9DD9A" stroke-width="4"/><circle cx="100" cy="55" r="27" fill="#A9DD9A"/><text x="100" y="68" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="38" fill="#2E6B24">$</text><text x="30" y="46" font-family="Nunito, sans-serif" font-weight="900" font-size="20" fill="#2E6B24">20</text><text x="170" y="84" text-anchor="end" font-family="Nunito, sans-serif" font-weight="900" font-size="20" fill="#2E6B24">20</text></svg></span>
+      <span><h2>The $20 Challenge</h2><p>Bid for the best bits, build a pizza, a monster and more, then see whose is best.</p><span class="who">2 players</span></span>
+    </a>
+  </nav>
+  <p class="soon">More games coming soon.</p>
+</div>
 <script>
-'use strict';
-const G = window.ImposterGame;
-const WORDS = G.allWords(window.IMPOSTER_WORDS);
-const WORD_BY_ID = Object.fromEntries(WORDS.map(w => [w.id, w]));
-const CATS = window.IMPOSTER_WORDS.map(c => ({ id: c.id, label: c.label, icon: c.icon }));
-const AVATARS = ['🦊', '🐼', '🐸', '🐯', '🐨', '🐵', '🦁', '🐷', '🐰', '🐻', '🐙', '🦄', '🐲', '🐧', '🦉', '🐢', '🦖', '🐝', '🐳', '🐞', '🐮', '🦋'];
-const FACE = '<img class="face" src="face.svg" alt="">';   // the bandit, in place of an emoji
-const KEY = 'odd-sock';   // the game's first name; kept so phones keep their players and scores
-const app = document.getElementById('app');
-
-// ---- saved state (this phone only)
-const fresh = () => ({ players: [], mode: 'kids', cats: CATS.map(c => c.id), hints: true, oddCount: 1, voting: 'group', history: [], scores: {}, seen: [], round: null });
-let S = load();
-function load(){
-  try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && Array.isArray(s.players)) return Object.assign(fresh(), s); }catch(e){}
-  return fresh();
-}
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
-
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const byId = id => S.players.find(p => p.id === id) || { id, name: '?', avatar: '❔' };
-const av = p => '<span class="av" aria-hidden="true">' + p.avatar + '</span>';
-const newId = () => Math.random().toString(36).slice(2, 10);
-const ids = () => S.players.map(p => p.id);
-const poolNow = () => G.pool(WORDS, S.mode, S.cats);
-let error = '', nameError = '';
-
-// ---- screens
-let view = '', viewAt = 0;
-function render(){
-  const r = S.round;
-  app.innerHTML = !r ? setupView() : r.screen === 'pass' ? passView(r) : r.screen === 'card' ? cardView(r)
-    : r.screen === 'clues' ? cluesView(r) : r.screen === 'vote' ? voteView(r) : r.screen === 'vpass' ? votePassView(r)
-    : r.screen === 'secret' ? secretVoteView(r) : r.screen === 'voted' ? votedView(r) : revealView(r);
-  // a new screen starts at the top (but ticking a setting doesn't jump the page)
-  const now = r ? r.screen + r.shown + '-' + (r.voter || 0) : 'setup';
-  if(now !== view){ viewAt = view ? Date.now() : 0; view = now; window.scrollTo(0, 0); }
-  wakeLock(!!r);
-}
-
-function setupView(){
-  const n = S.players.length, words = poolNow().length;
-  const kidsN = G.pool(WORDS, 'kids', S.cats).length, allN = G.pool(WORDS, 'all', S.cats).length;
-  return '<header class="hero"><img class="logo" src="face.svg" alt=""><h1>Imposter <span>Game</span></h1>' +
-    '<p>Everyone gets the same secret word, except the imposter. Can you spot who\'s bluffing?</p></header>' +
-
-    '<section class="panel"><h2>Who\'s playing?</h2><ul class="players">' +
-    S.players.map(p => '<li><button class="avatar" data-act="avatar" data-id="' + p.id + '" aria-label="Change ' + esc(p.name) + '\'s picture">' + p.avatar + '</button>' +
-      '<span class="name">' + esc(p.name) + '</span>' + (S.scores[p.id] ? '<span class="pts" title="points">' + S.scores[p.id] + '</span>' : '') +
-      '<button class="x" data-act="remove" data-id="' + p.id + '" aria-label="Remove ' + esc(p.name) + '">✕</button></li>').join('') +
-    '</ul><form class="add" data-form="add"><input name="name" placeholder="Add a name" maxlength="16" autocomplete="off" enterkeyhint="done" aria-label="Player name"' + (n >= 12 ? ' disabled' : '') + '>' +
-    '<button' + (n >= 12 ? ' disabled' : '') + '>Add</button></form>' +
-    (nameError ? '<p class="err" role="alert">' + esc(nameError) + '</p>' : '') + '<p class="note">' + (n < 3 ? 'Add ' + (3 - n) + ' more to play (3 to 12 players). ' : '3 to 12 players. ') + 'Tap a picture to change it.</p></section>' +
-
-    '<section class="panel"><h2>Words</h2><div class="seg" role="group" aria-label="Words">' +
-    '<button data-act="mode" data-v="kids" aria-pressed="' + (S.mode === 'kids') + '">🧒 Kids</button>' +
-    '<button data-act="mode" data-v="all" aria-pressed="' + (S.mode === 'all') + '">👪 Everyone</button></div>' +
-    '<p class="note">' + (S.mode === 'kids' ? 'Everyday words little ones know: ' + kidsN + ' to play with.' : 'Every word, harder ones too: ' + allN + ' to play with.') + '</p>' +
-    '<h3>Topics</h3><div class="chips">' +
-    CATS.map(c => '<button class="chip" data-act="cat" data-v="' + c.id + '" aria-pressed="' + (S.cats.indexOf(c.id) >= 0) + '">' + c.icon + ' ' + esc(c.label) + '</button>').join('') +
-    '</div>' + (S.cats.length < CATS.length ? '<button class="link" data-act="allcats" style="margin:10px 0 0;padding:4px 0">Switch every topic on</button>' : '') +
-    '</section>' +
-
-    '<section class="panel"><h2>The imposter</h2>' +
-    '<label class="row"><span>Give the imposter a hint<small>A word that fits the secret word without giving it away</small></span>' +
-    '<span class="toggle"><input type="checkbox" data-act="hints"' + (S.hints ? ' checked' : '') + '><i></i></span></label>' +
-    '<div class="row"><span>Imposters each round<small>Two imposters need 6 or more players</small></span><div class="seg small" role="group" aria-label="Imposters each round">' +
-    '<button data-act="odd" data-v="1" aria-pressed="' + (S.oddCount === 1 || n < 6) + '">1</button>' +
-    '<button data-act="odd" data-v="2" aria-pressed="' + (S.oddCount === 2 && n >= 6) + '"' + (n < 6 ? ' disabled' : '') + '>2</button></div></div>' +
-    '<div class="setting"><span>Voting</span><div class="seg" role="group" aria-label="Voting">' +
-    '<button data-act="voting" data-v="group" aria-pressed="' + (S.voting !== 'secret') + '">🗣️ Together</button>' +
-    '<button data-act="voting" data-v="secret" aria-pressed="' + (S.voting === 'secret') + '">🤫 Secret</button></div>' +
-    '<p class="note">' + (S.voting === 'secret' ? 'Pass the phone and everyone votes on their own. A point for each person who picks the imposter.'
-      : 'Talk it over and pick together. If you catch the imposter, everyone else gets a point.') + '</p></div></section>' +
-
-    '<button class="big" data-act="start"' + (n < 3 || !words ? ' disabled' : '') + '>Play! ' + FACE + '</button>' +
-    '<p class="err" role="alert">' + esc(error) + '</p>' +
-
-    '<details class="panel how"><summary>How to play</summary><ol>' +
-    '<li>Pass the phone round. Everyone looks at their card on their own.</li>' +
-    '<li>Everyone sees the same secret word and picture, except the <b>imposter</b>, who only gets a hint.</li>' +
-    '<li>Take turns to say one word or a short clue about the secret word. Not too obvious, or the imposter will guess it!</li>' +
-    (S.voting === 'secret' ? '<li>Pass the phone round again. Everyone secretly votes for who they think the imposter is.</li>'
-      : '<li>Talk it over and vote for who you think the imposter is.</li>') +
-    '<li>Caught? The imposter can still win a point by guessing the word.</li></ol>' +
-    '<p class="note">Points: the imposter gets 2 for getting away, or 1 for guessing the word when caught. ' +
-    (S.voting === 'secret' ? 'Everyone else gets 1 for voting for the imposter. The imposter is caught with the most votes; a tie means they got away.'
-      : 'Everyone else gets 1 when the imposter is caught.') + '</p></details>' +
-    (Object.keys(S.scores).some(k => S.scores[k]) ? '<button class="link" data-act="resetScores">Reset the scores</button>' : '');
-}
-
-function dots(r, at){
-  return '<div class="dots" aria-hidden="true">' + r.players.map((id, i) => '<i class="' + (i < at ? 'done' : i === at ? 'now' : '') + '"></i>').join('') + '</div>';
-}
-
-function passView(r){
-  const p = byId(r.players[r.shown]);
-  return '<div class="screen"><p class="step">Card ' + (r.shown + 1) + ' of ' + r.players.length + '</p>' + dots(r, r.shown) +
-    '<div class="bigav" aria-hidden="true">' + p.avatar + '</div><p class="kicker">Pass the phone to</p><h1>' + esc(p.name) + '</h1>' +
-    '<p class="sub">Make sure nobody else can see the screen.</p>' +
-    '<button class="big grape" data-act="show">I\'m ' + esc(p.name) + ', show me</button>' +
-    '<button class="link" data-act="quit">Stop this round</button></div>';
-}
-
-function cardView(r){
-  const id = r.players[r.shown], w = WORD_BY_ID[r.word], last = r.shown === r.players.length - 1;
-  const inner = r.odd.indexOf(id) >= 0
-    ? '<div class="pic" aria-hidden="true">' + FACE + '</div><p class="kicker">Shh! You\'re the</p><h1>Imposter!</h1>' +
-      '<p class="sub">You don\'t know the secret word. Listen to everyone\'s clues and try to blend in.</p>' +
-      (r.hint ? '<div class="hint"><span>Your hint</span><b>' + esc(r.hint) + '</b></div>' : '')
-    : '<div class="pic" aria-hidden="true">' + w.emoji + '</div><p class="kicker">The secret word is</p><h1>' + esc(w.word) + '</h1>' +
-      '<p class="sub">Think of a clue, but don\'t say the word!</p>';
-  return '<div class="screen"><div class="card" data-card="' + (r.odd.indexOf(id) >= 0 ? 'odd' : 'word') + '">' + inner + '</div>' +
-    '<button class="big grape" data-act="hide">' + (last ? 'Hide it, everyone\'s seen it' : 'Hide it and pass on') + '</button></div>';
-}
-
-function cluesView(r){
-  return '<div class="screen"><div class="bigav" aria-hidden="true">🗣️</div><h1>Clue time!</h1>' +
-    '<p class="sub">Go round in this order. Each person says one word or a short clue about the secret word.</p>' +
-    '<ol class="order">' + r.order.map((id, i) => '<li>' + av(byId(id)) + esc(byId(id).name) + (i === 0 ? '<em>starts</em>' : '') + '</li>').join('') + '</ol>' +
-    '<p class="sub">Go round twice if you like. Careful: the imposter is listening!</p>' +
-    '<button class="big" data-act="vote">Time to vote 🗳️</button><button class="link" data-act="quit">Stop this round</button></div>';
-}
-
-function voteView(r){
-  const need = r.odd.length;
-  return '<div class="screen"><h1>Who\'s the imposter?</h1>' +
-    '<p class="sub">' + (need === 1 ? 'Talk it over, then tap the person you all pick.' : 'There are 2 imposters. Talk it over, then tap the two people you all pick.') + '</p>' +
-    '<div class="grid">' + r.players.map(id => '<button class="pick" data-act="pick" data-id="' + id + '" aria-pressed="' + (r.accused.indexOf(id) >= 0) + '">' +
-      av(byId(id)) + esc(byId(id).name) + '</button>').join('') + '</div>' +
-    '<button class="big" data-act="reveal"' + (r.accused.length !== need ? ' disabled' : '') + '>Reveal! 🥁</button></div>';
-}
-
-// secret voting: pass the phone, each person picks on their own, then everyone looks together
-function votePassView(r){
-  const p = byId(r.players[r.voter]);
-  return '<div class="screen"><p class="step">Vote ' + (r.voter + 1) + ' of ' + r.players.length + '</p>' + dots(r, r.voter) +
-    '<div class="bigav" aria-hidden="true">' + p.avatar + '</div><p class="kicker">Pass the phone to</p><h1>' + esc(p.name) + '</h1>' +
-    '<p class="sub">Time to vote in secret. Make sure nobody else can see the screen.</p>' +
-    '<button class="big grape" data-act="vshow">I\'m ' + esc(p.name) + ', let me vote</button>' +
-    '<button class="link" data-act="quit">Stop this round</button></div>';
-}
-
-function secretVoteView(r){
-  const me = r.players[r.voter], last = r.voter === r.players.length - 1;
-  return '<div class="screen"><p class="kicker">' + esc(byId(me).name) + ', who\'s the imposter?</p><h1>Your secret vote</h1>' +
-    '<p class="sub">' + (r.odd.length === 1 ? 'Tap who you think it is.' : 'There are 2 imposters. Tap one you think it is.') + ' Nobody else will see.</p>' +
-    '<div class="grid">' + r.players.filter(id => id !== me).map(id => '<button class="pick" data-act="vpick" data-id="' + id + '" aria-pressed="' + (r.pending === id) + '">' +
-      av(byId(id)) + esc(byId(id).name) + '</button>').join('') + '</div>' +
-    '<button class="big grape" data-act="cast"' + (r.pending ? '' : ' disabled') + '>' + (last ? 'That\'s my vote' : 'That\'s my vote, pass on') + '</button></div>';
-}
-
-function votedView(r){
-  return '<div class="screen"><div class="bigav" aria-hidden="true">🗳️</div><h1>Everyone\'s voted!</h1>' +
-    '<p class="sub">Put the phone where everyone can see it.</p>' +
-    '<button class="big" data-act="reveal">Reveal! 🥁</button></div>';
-}
-
-function revealView(r){
-  const w = WORD_BY_ID[r.word];
-  const caught = r.odd.filter(id => r.accused.indexOf(id) >= 0);
-  const waiting = caught.filter(id => !(id in r.guessed));
-  const banner = caught.length === r.odd.length ? '<div class="banner caught">Caught! 🎉</div>'
-    : caught.length ? '<div class="banner away">One imposter got away! ' + FACE + '💨</div>' : '<div class="banner away">The imposter got away! ' + FACE + '💨</div>';
-  const socks = '<div class="socks">' + r.odd.map(id => {
-    const p = byId(id), isCaught = caught.indexOf(id) >= 0;
-    let more = '';
-    if(isCaught && !(id in r.guessed)) more = '<p>' + esc(p.name) + ', can you guess the secret word? Say it out loud!</p>' +
-      '<div class="two"><button class="big mint" data-act="guess" data-id="' + id + '" data-v="1">✅ Got it</button><button class="big grape" data-act="guess" data-id="' + id + '" data-v="0">❌ Not quite</button></div>';
-    else if(isCaught) more = '<p>' + (r.guessed[id] ? 'Guessed the word! 1 point.' : 'Didn\'t guess the word.') + '</p>';
-    else more = '<p>Got away! 2 points.</p>';
-    return '<div class="sock"><div class="who">' + av(p) + esc(p.name) + ' was the imposter</div>' + more + '</div>';
-  }).join('') + '</div>';
-  if(waiting.length) return '<div class="screen">' + banner + socks + '</div>';
-  // everyone's answered: the word, and the points (added once)
-  if(!r.scored){
-    r.pts = G.points(r.players, r.odd, r.accused, r.guessed, r.voting === 'secret' ? r.votes : undefined); r.scored = true;
-    Object.keys(r.pts).forEach(id => { S.scores[id] = (S.scores[id] || 0) + r.pts[id]; });
-    save();
-  }
-  const table = S.players.slice().sort((a, b) => (S.scores[b.id] || 0) - (S.scores[a.id] || 0))
-    .map(p => '<li>' + av(p) + esc(p.name) + (r.pts[p.id] ? ' <span class="plus">+' + r.pts[p.id] + '</span>' : '') + '<span class="n">' + (S.scores[p.id] || 0) + '</span></li>').join('');
-  return '<div class="screen">' + banner +
-    '<div class="answer"><div class="pic" aria-hidden="true">' + w.emoji + '</div><p class="kicker">The secret word was</p><h1>' + esc(w.word) + '</h1>' +
-    (r.hint ? '<p class="sub">The imposter\'s hint was "' + esc(r.hint) + '"</p>' : '') + '</div>' + socks +
-    (r.voting === 'secret' ? votesPanel(r) : '') +
-    '<section class="panel" style="margin:0"><h2>Scores</h2><ul class="scores">' + table + '</ul></section>' +
-    '<button class="big" data-act="next">Next round ▶</button><button class="link" data-act="quit">Change players or words</button></div>';
-}
-
-// who voted for whom, most votes first
-function votesPanel(r){
-  const n = G.countVotes(r.players, r.odd, r.votes).n;
-  const rows = r.players.slice().sort((a, b) => n[b] - n[a]).map(id => {
-    const by = r.players.filter(v => r.votes[v] === id).map(v => byId(v).avatar).join('');
-    return '<li>' + av(byId(id)) + esc(byId(id).name) + (by ? ' <span class="by" title="voted for by">' + by + '</span>' : '') +
-      '<span class="n">' + n[id] + '</span></li>';
-  }).join('');
-  return '<section class="panel" style="margin:0"><h2>Votes</h2><ul class="scores">' + rows + '</ul></section>';
-}
-
-// ---- a new round
-function startRound(){
-  error = '';
-  const players = ids();
-  if(players.length < 3){ error = 'You need at least 3 players.'; return render(); }
-  const pool = poolNow();
-  if(!pool.length){ error = 'Switch on at least one topic.'; return render(); }
-  const n = S.oddCount === 2 && players.length >= 6 ? 2 : 1;
-  const odd = G.pickImposters(players, S.history, n);
-  const first = G.pickStarter(players, odd, S.history);
-  const lastWord = S.history.length && S.history[S.history.length - 1].word;
-  const picked = G.pickWord(pool, S.seen, lastWord && WORD_BY_ID[lastWord] ? WORD_BY_ID[lastWord].cat : null);
-  S.seen = picked.seen.slice(-2000);
-  S.history.push({ odd, first, players, word: picked.word.id });
-  S.history = S.history.slice(-60);
-  S.round = { players, odd, first, order: G.clueOrder(players, first), word: picked.word.id, hint: S.hints ? G.pickHint(picked.word) : '',
-    shown: 0, screen: 'pass', accused: [], guessed: {}, scored: false, pts: null,
-    voting: S.voting === 'secret' ? 'secret' : 'group', votes: {}, voter: 0, pending: null };
-  save(); render();
-}
-
-// ---- taps
-app.addEventListener('click', e => {
-  const b = e.target.closest('[data-act]');
-  if(!b || b.disabled || b.tagName === 'INPUT') return;
-  const act = b.dataset.act, id = b.dataset.id, v = b.dataset.v, r = S.round;
-  // a quick double tap mustn't go straight past someone's card: the round's buttons wait half a second on a new screen
-  if(r && Date.now() - viewAt < 500 && ['show', 'hide', 'vote', 'vshow', 'cast', 'reveal', 'next', 'guess'].indexOf(act) >= 0) return;
-  if(act === 'avatar'){
-    const p = byId(id), used = S.players.map(x => x.avatar);
-    const i = AVATARS.indexOf(p.avatar);
-    for(let k = 1; k <= AVATARS.length; k++){ const a = AVATARS[(i + k) % AVATARS.length]; if(used.indexOf(a) < 0 || k === AVATARS.length){ p.avatar = a; break; } }
-  }
-  else if(act === 'remove'){ S.players = S.players.filter(p => p.id !== id); }
-  else if(act === 'mode') S.mode = v;
-  else if(act === 'cat'){ const i = S.cats.indexOf(v); if(i >= 0) S.cats.splice(i, 1); else S.cats.push(v); }
-  else if(act === 'allcats') S.cats = CATS.map(c => c.id);
-  else if(act === 'odd') S.oddCount = +v;
-  else if(act === 'voting') S.voting = v;
-  else if(act === 'resetScores'){ if(!confirm('Set everyone\'s score back to 0?')) return; S.scores = {}; }
-  else if(act === 'start' || act === 'next') return startRound();
-  else if(act === 'show') r.screen = 'card';
-  else if(act === 'hide'){ r.shown++; r.screen = r.shown >= r.players.length ? 'clues' : 'pass'; }
-  else if(act === 'vote') r.screen = r.voting === 'secret' ? 'vpass' : 'vote';
-  else if(act === 'vshow') r.screen = 'secret';
-  else if(act === 'vpick') r.pending = id;
-  else if(act === 'cast' && r.pending){
-    r.votes[r.players[r.voter]] = r.pending; r.pending = null; r.voter++;
-    if(r.voter < r.players.length) r.screen = 'vpass';
-    else { r.accused = G.countVotes(r.players, r.odd, r.votes).caught; r.screen = 'voted'; }
-  }
-  else if(act === 'pick'){
-    const i = r.accused.indexOf(id);
-    if(i >= 0) r.accused.splice(i, 1);
-    else { if(r.accused.length >= r.odd.length) r.accused.shift(); r.accused.push(id); }
-  }
-  else if(act === 'reveal') r.screen = 'reveal';
-  else if(act === 'guess') r.guessed[id] = v === '1';
-  else if(act === 'quit'){ if(r && !r.scored && r.screen !== 'pass' && !confirm('Stop this round? Nobody gets any points for it.')) return; S.round = null; }
-  error = ''; nameError = '';
-  save(); render();
-});
-app.addEventListener('change', e => {
-  if(e.target.dataset.act === 'hints'){ S.hints = e.target.checked; save(); }
-});
-app.addEventListener('submit', e => {
-  e.preventDefault();
-  const input = e.target.querySelector('input'), name = input.value.trim().replace(/\s+/g, ' ');
-  if(!name) return;
-  const same = S.players.find(p => p.name.toLowerCase() === name.toLowerCase());
-  if(same){ nameError = same.name + ' is already playing. Try adding an initial.'; render(); const i = app.querySelector('.add input'); if(i){ i.value = name; i.focus(); } return; }
-  if(S.players.length >= 12) return;
-  const used = S.players.map(p => p.avatar);
-  const free = AVATARS.filter(a => used.indexOf(a) < 0);
-  S.players.push({ id: newId(), name, avatar: free.length ? free[Math.floor(Math.random() * free.length)] : AVATARS[0] });
-  error = ''; nameError = ''; save(); render();
-  const again = app.querySelector('.add input'); if(again) again.focus();
-});
-
-// keep the screen on during a round (passing the phone round takes a while)
-let lock = null;
-async function wakeLock(on){
-  try{
-    if(on && !lock && 'wakeLock' in navigator && document.visibilityState === 'visible'){ lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); }
-    else if(!on && lock){ await lock.release(); lock = null; }
-  }catch(e){ lock = null; }
-}
-document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') wakeLock(!!S.round); });
-
-// a round left half-way (the page reloaded) picks up at a pass screen, never on someone's card or secret vote
-if(S.round && S.round.screen === 'card') S.round.screen = 'pass';
-if(S.round && S.round.screen === 'secret'){ S.round.screen = 'vpass'; S.round.pending = null; }
-render();
 if('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>

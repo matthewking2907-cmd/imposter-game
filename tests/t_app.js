@@ -1,4 +1,4 @@
-// The game in Microsoft Edge: set up 3 players, pass the phone round, vote, reveal and score; at phone (390px) and
+// Imposter Game in Microsoft Edge: set up 3 players, pass the phone round, vote, reveal and score; at phone (390px) and
 // tablet (820px) widths, light and dark. Screenshots land in tests/shots/.
 const { ok, eq, done, serve, launch, shot, PHONE, TABLET } = require('./_env');
 
@@ -11,7 +11,7 @@ const { ok, eq, done, serve, launch, shot, PHONE, TABLET } = require('./_env');
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if(m.type() === 'error') errors.push(m.text()); });
-    await page.goto(site.url);
+    await page.goto(site.url + 'imposter.html');
     return { ctx, page };
   }
   const tap = async (page, sel) => { await page.waitForTimeout(550); await page.click(sel); };   // the round's buttons wait half a second on a new screen

@@ -1,0 +1,130 @@
+// The Viral Gamesbox home page and the $20 Challenge in Microsoft Edge: whole games at phone (390px) and tablet (820px)
+// widths, light and dark. Screenshots land in tests/shots/.
+const { ok, eq, done, serve, launch, shot, rng, PHONE, TABLET } = require('./_env');
+
+(async () => {
+  const site = await serve(), browser = await launch();
+  const errors = [];
+  async function newPage(size, scheme, url){
+    const ctx = await browser.newContext({ viewport: size, colorScheme: scheme, hasTouch: true, isMobile: size.width < 600 });
+    const page = await ctx.newPage();
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('console', m => { if(m.type() === 'error') errors.push(m.text()); });
+    await page.goto(site.url + (url || ''));
+    return { ctx, page };
+  }
+  const tap = async (page, sel) => { await page.waitForTimeout(500); await page.click(sel); };
+  const noSideScroll = page => page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth);
+  const money = page => page.$$eval('.side .money', m => m.map(x => +x.textContent.slice(1)));
+
+  // ==== home: the list of games
+  {
+    const { ctx, page } = await newPage(PHONE, 'light');
+    eq(await page.$$eval('.game h2', h => h.map(x => x.textContent)), ['Imposter Game', 'The $20 Challenge'], 'home: the games');
+    ok(await noSideScroll(page), 'home: no sideways scrolling');
+    await shot(page, 'phone-light-home');
+    await page.click('text=Imposter Game');
+    ok(await page.isVisible('text=Who\'s playing?') && /imposter\.html$/.test(page.url()), 'home: Imposter Game opens');
+    await page.click('.back');
+    ok(await page.isVisible('.games'), 'imposter: back to all games');
+    await ctx.close();
+  }
+  for(const [size, scheme, name] of [[PHONE, 'dark', 'phone-dark'], [TABLET, 'light', 'tablet-light']]){
+    const { ctx, page } = await newPage(size, scheme);
+    ok(await noSideScroll(page), name + ': home, no sideways scrolling');
+    await shot(page, name + '-home');
+    await ctx.close();
+  }
+
+  // ==== the $20 Challenge: a whole game
+  async function playGame(page, name, r, opts){
+    let steps = 0, items = 0, shotBid = false;
+    while(await page.isVisible('.item') && steps++ < 200){
+      if(await page.isVisible('[data-act="next"]')){
+        if(!items && name) await shot(page, name + '-twenty-won');
+        items++;
+        await tap(page, '[data-act="next"]'); continue;
+      }
+      if(name && !shotBid){ await shot(page, name + '-twenty-bid'); shotBid = true; }
+      const before = await money(page);
+      ok(before.every(m => m >= 0 && m <= 20), 'money stays between $0 and $20', true);
+      if(await page.isVisible('[data-act="letgo"]') && (r() < 0.5 || !(await page.isVisible('[data-act="bid"]')))){ await tap(page, '[data-act="letgo"]'); continue; }
+      if(await page.isVisible('[data-act="pass"]') && r() < (opts && opts.passMore ? 0.9 : 0.2)){ await tap(page, '[data-act="pass"]'); continue; }
+      const ups = Math.floor(r() * 3);
+      for(let k = 0; k < ups; k++) if(await page.isEnabled('[data-act="more"]')) await page.click('[data-act="more"]');
+      await tap(page, '[data-act="bid"]');
+    }
+    return items;
+  }
+
+  const looks = [[PHONE, 'light', 'phone-light'], [TABLET, 'dark', 'tablet-dark'], [PHONE, 'dark', 'phone-dark'], [TABLET, 'light', 'tablet-light']];
+  for(const [size, scheme, name] of looks){
+    const full = name === 'phone-light' || name === 'tablet-dark';
+    const { ctx, page } = await newPage(size, scheme, 'twenty.html');
+    ok(await page.isDisabled('[data-act="start"]'), name + ': the draw waits for two names');
+    await page.fill('[data-name="0"]', 'Amy'); await page.fill('[data-name="1"]', 'amy');
+    ok(await page.isDisabled('[data-act="start"]'), name + ': two different names needed');
+    await page.fill('[data-name="1"]', 'Ben');
+    ok(await page.isEnabled('[data-act="start"]') && await noSideScroll(page), name + ': ready to draw, no sideways scrolling');
+    await shot(page, name + '-twenty-setup');
+    await page.click('[data-act="start"]');
+    const title = await page.textContent('.intro h1');
+    ok(/^Build an? (pizza|burger|monster|ice cream)!/.test(title) && await page.isVisible('.intro svg'), name + ': a challenge is drawn (' + title.trim() + ')');
+    await shot(page, name + '-twenty-intro');
+    await tap(page, '[data-act="go"]');
+    eq(await money(page), [20, 20], name + ': $20 each');
+    ok(/Amy/.test(await page.textContent('.say')) && !(await page.isVisible('[data-act="pass"]')) && !(await page.isVisible('[data-act="letgo"]')), name + ': Amy starts, no passing');
+    ok(await noSideScroll(page), name + ': bidding, no sideways scrolling');
+    if(name === 'phone-light'){
+      // Amy bids $3, Ben lets it go: Amy pays $3
+      await page.click('[data-act="more"]'); await page.click('[data-act="more"]');
+      ok((await page.textContent('[data-act="bid"]')) === 'Bid $3', 'the stepper sets the bid');
+      await tap(page, '[data-act="bid"]');
+      ok(/Amy bids \$3/.test(await page.textContent('.say')) && await page.isVisible('[data-act="letgo"]'), 'Ben can raise from $4 or let Amy have it');
+      await tap(page, '[data-act="letgo"]');
+      eq(await money(page), [17, 20], 'Amy pays $3');
+      ok(/Amy gets it for \$3/.test(await page.textContent('.won')), 'Amy gets it for $3');
+      await shot(page, name + '-twenty-won');
+      await tap(page, '[data-act="next"]');
+      ok(/Ben/.test(await page.textContent('.say')), 'item 2: Ben starts');
+      // a reload in the middle of the bidding carries on where it was
+      const item = await page.textContent('.item h2');
+      await page.reload();
+      ok((await page.textContent('.item h2')) === item && JSON.stringify(await money(page)) === '[17,20]', 'reload: the same item and money');
+    }
+    if(!full){ await ctx.close(); continue; }
+    const items = await playGame(page, name === 'phone-light' ? '' : name, rng(name.length));
+    ok(await page.isVisible('text=Ta-da!'), name + ': all items gone, the builds are shown');
+    const chips = await page.$$eval('.build li', l => l.map(x => x.textContent));
+    ok(chips.length === 10, name + ': all 10 items in the two builds (' + chips.join(', ') + ')');
+    const left = await page.$$eval('.build .left', l => l.map(x => +x.textContent.match(/\d+/)[0]));
+    const spent = await page.$$eval('.build', b => b.map(x => [...x.querySelectorAll('li i')].reduce((s, i) => s + +i.textContent.slice(1), 0)));
+    eq(left.map((m, i) => m + spent[i]), [20, 20], name + ': money left + money spent = $20 each');
+    await page.waitForTimeout(400);
+    ok(await noSideScroll(page), name + ': the builds, no sideways scrolling');
+    await shot(page, name + '-twenty-done');
+    await tap(page, '[data-act="best"][data-v="1"]');
+    ok(/Ben wins/.test(await page.textContent('.won')) && await page.isVisible('.build.best'), name + ': Ben\'s is best');
+    await shot(page, name + '-twenty-best');
+    await page.click('[data-act="quit"]');
+    ok(/Wins so far: Ben 1/.test(await page.textContent('.panel')), name + ': wins counted');
+    await ctx.close();
+  }
+
+  // ==== passing on: the opener can pass once, then the other player has to start
+  {
+    const { ctx, page } = await newPage(PHONE, 'light', 'twenty.html');
+    await page.fill('[data-name="0"]', 'Cal'); await page.fill('[data-name="1"]', 'Dee');
+    await page.check('[data-act="passing"]');
+    await page.click('[data-act="start"]'); await tap(page, '[data-act="go"]');
+    ok(await page.isVisible('[data-act="pass"]'), 'passing on: Cal can pass');
+    await tap(page, '[data-act="pass"]');
+    ok(/Cal passed, so Dee has to start/.test(await page.textContent('.say')) && !(await page.isVisible('[data-act="pass"]')), 'then Dee has to start, no passing back');
+    await shot(page, 'phone-light-twenty-passed');
+    await ctx.close();
+  }
+
+  eq(errors, [], 'no errors in the pages');
+  await browser.close(); site.close();
+  done();
+})().catch(e => { console.error(e); process.exit(1); });

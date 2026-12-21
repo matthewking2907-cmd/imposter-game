@@ -1,40 +1,50 @@
-# Imposter Game: notes for Claude Code
+# Viral Gamesbox: notes for Claude Code
 
-Matthew's family word game, made because the "imposter" web game his kids play stacks the imposter several rounds in
-a row, often makes them go first, has too few words and no child-friendly mode. Pass-and-play on one phone: everyone
-sees the same secret word and picture, except the imposter, who gets a hint. Then clues, a vote, and a reveal.
+Matthew's family party games for one phone, for his kids. It started as Imposter Game, made because the "imposter"
+web game they played stacks the imposter several rounds in a row, often makes them go first, has too few words and no
+child-friendly mode. Then came the $20 Challenge, made because other versions just lay item pictures across a
+background: here each build is drawn as one whole picture. More games will follow.
 
 ## Layout
-- `app/`: the whole game, no build step or libraries. Publish this folder as it is (GitHub Pages or any static host).
-  - `index.html`: the screens (setup, pass the phone, card, clues, vote, reveal) and the saved state (localStorage on
-    the phone: players, settings, scores, words already played, recent rounds for the weighting).
-  - `game.js`: the rules, no page code (tests run it in Node). `TUNING` at the top sets the weighting.
-  - `words.js`: every word, one line each: `'Word|emoji|level|hint;hint;hint'`. Level 1 = Kids, 2 = Everyone.
-  - `sw.js`: offline. **Bump `VERSION` when any app file changes**, or phones keep the old copy one load longer.
-  - `face.svg`: the imposter (a sly bandit in a brim hat and bandana mask), used in the page instead of an emoji so
-    every phone shows the same face. `node tools/make_icons.js` builds `icon.svg` and the PNG icons from it.
-  - Colours: the variables at the top of `index.html`. Light is navy and bandana red, dark is "night heist" (navy,
-    red, gold). Each button colour has an `-ink` variable for the text on it.
+- `app/`: everything, no build step or libraries. Publish this folder as it is (GitHub Pages or any static host).
+  - `index.html`: the home page, the list of games. Add each new game here.
+  - `common.css`: the shared look: colours, panels, buttons, pass-the-phone screens. Light is navy and bandana red,
+    dark is "night heist" (navy, red, gold). Each button colour has an `-ink` variable for the text on it.
+  - Imposter Game: `imposter.html` (screens and saved state), `game.js` (rules, no page code; `TUNING` at the top sets
+    the weighting), `words.js` (one line per word: `'Word|emoji|level|hint;hint;hint'`, level 1 = Kids, 2 = Everyone).
+    Pass-and-play on one phone: everyone sees the same secret word and picture except the imposter, who gets a hint.
+  - $20 Challenge: `twenty.html` (screens and saved state) and `twenty.js` (the categories, their pictures and the
+    bidding rules, no page code). Each category has a `draw(owned, { tint })` that returns one SVG picture.
+  - `face.svg`: the imposter (a sly bandit in a brim hat and bandana mask), used instead of an emoji so every phone
+    shows the same face. `node tools/make_icons.js` builds `icon.svg` and the PNG icons from it.
+  - `sw.js`: offline. **Bump `VERSION` when any app file changes, and list new files in `FILES`**, or phones keep
+    the old copy one load longer (or don't have the new file offline).
   - `fonts/nunito.woff2` (SIL Open Font Licence, `fonts/OFL.txt`).
-  - Keep every path relative: GitHub Pages serves the game under `/<repo>/`, not the site root.
+  - Keep every path relative: GitHub Pages serves it under `/<repo>/`, not the site root.
 - `.github/workflows/pages.yml`: publishes `app/` (and nothing else) to GitHub Pages on each push to `master`.
-- The game was first called Odd Sock. The localStorage key is still `'odd-sock'` (and the saved `oddCount`) so phones
-  keep their players and scores: don't rename them without migrating the saved data.
-- Tests: `npm test` (`node run_tests.js game` or `app`). `t_game` checks every word and plays tens of thousands of
-  rounds to check the weighting against plain chance; `t_app` plays the game in Edge at 390/820px, light and dark,
-  including offline. Screenshots in `tests/shots/`.
+- Saved data is localStorage on the phone. Imposter Game's key is still `'odd-sock'` (its first name), with its saved
+  `oddCount`, so phones keep their players and scores: don't rename them without migrating the data. The $20
+  Challenge uses `'gamesbox-twenty'` and reads Imposter's player names to offer them as quick picks.
+- Tests: `npm test` (or `node run_tests.js game`, `app`, `twenty`, `box`). `t_game` checks every word and plays tens
+  of thousands of rounds to check the weighting; `t_twenty` checks every picture and plays thousands of $20 games;
+  `t_app` (Imposter) and `t_box` (home and $20 Challenge) play in Edge at 390/820px, light and dark. Screenshots in
+  `tests/shots/`.
 
 ## Rules worth knowing
-- Weighting must never make anything impossible: each player knows their own card, so with 3 players "never the same
-  imposter twice" or "the imposter never starts" would tell the others who it is. Make things rarer, not impossible.
-- Voting is a setting. Together: the group picks, and everyone else gets a point if the imposter is caught.
+- Imposter weighting must never make anything impossible: each player knows their own card, so with 3 players "never
+  the same imposter twice" or "the imposter never starts" would tell the others who it is. Make things rarer.
+- Imposter voting is a setting. Together: the group picks, and everyone else gets a point if the imposter is caught.
   Secret: the phone goes round again and each person votes alone (the imposter too, so the screens give nothing
   away); a point for each vote for an imposter. An imposter is caught only with more votes than anyone else, so a
   tie means they got away (`countVotes` in `game.js`).
-- Hints must fit the word without naming it; `t_game` fails if a hint contains the word.
+- Imposter hints must fit the word without naming it; `t_game` fails if a hint contains the word.
+- $20 Challenge bidding: no passing by default (whoever starts must bid at least $1, so takes it for $1 if not
+  raised); passing is a setting. Nobody bids more than they have; every item goes to someone (see `newGame` in
+  `twenty.js`). Pictures: every item must fit with every mix of the others; `t_twenty` checks each item shows and that
+  random mixes draw cleanly, but look at them too (a gallery of all the mixes is quick to render).
 - Emoji: Unicode 13 or older only (2020), so older family phones show them.
-- Family friendly: no scary or grown-up words in Kids; nothing unkind anywhere.
+- Family friendly: no scary or grown-up words or items; nothing unkind anywhere.
 
 ## Conventions
-- UK English, plain words. Check UI changes at 390px and 820px, light and dark. Commit when tests pass.
-  Matthew publishes it himself.
+- UK English, plain words (the $20 Challenge keeps its dollars, like the trend). Check UI changes at 390px and
+  820px, light and dark. Commit when tests pass. Matthew publishes it himself.

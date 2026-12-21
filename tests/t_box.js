@@ -69,7 +69,7 @@ const { ok, eq, done, serve, launch, shot, rng, PHONE, TABLET } = require('./_en
     await shot(page, name + '-twenty-setup');
     await page.click('[data-act="start"]');
     const title = await page.textContent('.intro h1');
-    ok(/^Build an? (pizza|burger|monster|ice cream)!/.test(title) && await page.isVisible('.intro svg'), name + ': a challenge is drawn (' + title.trim() + ')');
+    ok(/^Build .+!/.test(title) && await page.isVisible('.intro svg'), name + ': a challenge is drawn (' + title.trim() + ')');
     await shot(page, name + '-twenty-intro');
     await tap(page, '[data-act="go"]');
     eq(await money(page), [20, 20], name + ': $20 each');
@@ -96,7 +96,8 @@ const { ok, eq, done, serve, launch, shot, rng, PHONE, TABLET } = require('./_en
     const items = await playGame(page, name === 'phone-light' ? '' : name, rng(name.length));
     ok(await page.isVisible('text=Ta-da!'), name + ': all items gone, the builds are shown');
     const chips = await page.$$eval('.build li', l => l.map(x => x.textContent));
-    ok(chips.length === 10, name + ': all 10 items in the two builds (' + chips.join(', ') + ')');
+    const want = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('gamesbox-twenty')); return window.Twenty.byId(s.game.cat).items.length; });
+    ok(chips.length === want, name + ': all ' + want + ' items in the two builds (' + chips.join(', ') + ')');
     const left = await page.$$eval('.build .left', l => l.map(x => +x.textContent.match(/\d+/)[0]));
     const spent = await page.$$eval('.build', b => b.map(x => [...x.querySelectorAll('li i')].reduce((s, i) => s + +i.textContent.slice(1), 0)));
     eq(left.map((m, i) => m + spent[i]), [20, 20], name + ': money left + money spent = $20 each');
@@ -108,6 +109,31 @@ const { ok, eq, done, serve, launch, shot, rng, PHONE, TABLET } = require('./_en
     await shot(page, name + '-twenty-best');
     await page.click('[data-act="quit"]');
     ok(/Wins so far: Ben 1/.test(await page.textContent('.panel')), name + ': wins counted');
+    await ctx.close();
+  }
+
+  // ==== seasonal challenges switch on by themselves in their season
+  for(const [when, on, off] of [['2026-12-10T12:00:00', 'sleigh', 'pumpkin'], ['2026-10-10T12:00:00', 'pumpkin', 'sleigh']]){
+    const ctx = await browser.newContext({ viewport: PHONE, colorScheme: 'light' });
+    const page = await ctx.newPage();
+    page.on('pageerror', e => errors.push(e.message));
+    await page.clock.setFixedTime(new Date(when));
+    await page.goto(site.url + 'twenty.html');
+    const pressed = id => page.getAttribute('[data-act="cat"][data-v="' + id + '"]', 'aria-pressed');
+    ok(await pressed(on) === 'true' && await pressed(off) === 'false' && await pressed('pizza') === 'true', when.slice(0, 10) + ': ' + on + ' on, ' + off + ' off, everyday ones on');
+    await page.click('[data-act="cat"][data-v="' + on + '"]');
+    await page.reload();
+    ok(await pressed(on) === 'false', when.slice(0, 10) + ': switched off, it stays off');
+    if(when.startsWith('2026-12')) await shot(page, 'phone-light-twenty-seasons');
+    await ctx.close();
+  }
+  {
+    // the first version saved the challenges switched on: carried over as the ones switched off
+    const { ctx, page } = await newPage(PHONE, 'light', 'twenty.html');
+    await page.evaluate(() => localStorage.setItem('gamesbox-twenty', JSON.stringify({ names: ['Amy', 'Ben'], cats: ['pizza', 'monster'] })));
+    await page.reload();
+    const st = id => page.getAttribute('[data-act="cat"][data-v="' + id + '"]', 'aria-pressed');
+    eq([await st('pizza'), await st('burger'), await st('monster'), await st('icecream'), await st('castle')], ['true', 'false', 'true', 'false', 'true'], 'old saved choices carried over, new challenges on');
     await ctx.close();
   }
 

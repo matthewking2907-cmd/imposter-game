@@ -4,10 +4,10 @@ const { ok, eq, done, rng } = require('./_env');
 const T = require(path.join(__dirname, '..', 'app', 'twenty.js'));
 
 // ==== the categories and their pictures
-ok(T.CATEGORIES.length >= 4, T.CATEGORIES.length + ' categories: ' + T.CATEGORIES.map(c => c.name).join(', '));
+ok(T.CATEGORIES.length >= 24 && T.CATEGORIES.every(c => !c.season || T.SEASONS[c.season]), T.CATEGORIES.length + ' categories: ' + T.CATEGORIES.map(c => c.name).join(', '));
 for(const c of T.CATEGORIES){
   const ids = c.items.map(i => i.id);
-  ok(ids.length >= 8 && new Set(ids).size === ids.length && new Set(c.items.map(i => i.name)).size === ids.length, c.name + ': ' + ids.length + ' items, all different');
+  ok(ids.length === 10 && new Set(ids).size === ids.length && new Set(c.items.map(i => i.name)).size === ids.length, c.name + ': ' + ids.length + ' items, all different');
   const base = c.draw([], {});
   const flat = ids.filter(id => c.draw([id], {}) === base);
   ok(!flat.length, c.name + ': every item shows in the picture' + (flat.length ? ' (not ' + flat.join(', ') + ')' : ''));

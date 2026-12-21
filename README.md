@@ -11,7 +11,9 @@ Family party games for one phone. No sign-in, no adverts, nothing sent anywhere,
 - **The $20 Challenge** (2 players). A challenge is drawn, like "Build a pizza" or "Build a monster". You each have
   $20, and the items come up one at a time: whoever starts has to bid at least $1, then you raise or let the other
   have it. Every item goes to someone. At the end, each build is drawn as one whole picture (the toppings on the
-  pizza, the horns on the monster), and you decide whose is best.
+  pizza, the horns on the monster), and you decide whose is best. There are 24 challenges, from castles and pirate
+  ships to movie night. The seasonal ones (Santa's sleigh, the Christmas tree, a Halloween pumpkin) switch on by
+  themselves at the right time of year.
 
 ## Putting it on the phones
 The `app` folder is the whole thing. On GitHub, `.github/workflows/pages.yml` publishes it to GitHub Pages on every

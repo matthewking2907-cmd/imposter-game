@@ -19,6 +19,8 @@
 .names input:focus { border-color: var(--grape); }
 .swatch { width: 18px; height: 18px; flex: none; border-radius: 50%; }
 .family { margin-top: 10px; }
+.season { font-weight: 800; font-size: 15px; color: var(--muted); margin: 12px 0 6px; }
+.season .now { color: var(--mint); background: var(--mint-soft); border-radius: 999px; padding: 1px 8px; font-size: 13px; }
 .family .chip { padding: 5px 11px; font-size: 14px; }
 /* the picture of a build */
 .pic svg { display: block; width: 100%; height: auto; }
@@ -64,6 +66,7 @@
 </head>
 <body>
 <div class="wrap" id="app" aria-live="polite"></div>
+<script src="twenty-art.js"></script>
 <script src="twenty.js"></script>
 <script>
 'use strict';
@@ -75,10 +78,17 @@ const app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // ---- saved state (this phone only)
-const fresh = () => ({ names: ['', ''], passing: false, cats: T.CATEGORIES.map(c => c.id), first: 0, last: null, wins: {}, game: null, screen: 'setup', best: null });
+const fresh = () => ({ names: ['', ''], passing: false, off: [], seasonal: {}, first: 0, last: null, wins: {}, game: null, screen: 'setup', best: null });
 let S = load();
 function load(){
-  try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && Array.isArray(s.names)) return Object.assign(fresh(), s); }catch(e){}
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if(s && Array.isArray(s.names)){
+      // first version saved the challenges switched on; now it's the ones switched off, so new challenges start on
+      if(Array.isArray(s.cats)){ s.off = ['pizza', 'burger', 'monster', 'icecream'].filter(id => s.cats.indexOf(id) < 0); delete s.cats; }
+      return Object.assign(fresh(), s);
+    }
+  }catch(e){}
   return fresh();
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
@@ -92,6 +102,11 @@ const name = i => esc(S.names[i]);
 const dot = i => '<span class="swatch" style="background:' + TINT[i] + '"></span>';
 const picture = (g, i, extra) => '<div class="pic">' + T.byId(g.cat).draw(extra || g.owned[i], { tint: TINT[i] }) + '</div>';
 const cat = g => T.byId(g.cat);
+// which challenges can be drawn: everyday ones unless switched off; seasonal ones in their season, unless changed
+const inSeason = c => !!c.season && T.SEASONS[c.season].months.indexOf(new Date().getMonth() + 1) >= 0;
+const isOn = c => c.season ? (c.id in S.seasonal ? !!S.seasonal[c.id] : inSeason(c)) : S.off.indexOf(c.id) < 0;
+const pool = () => T.CATEGORIES.filter(isOn).map(c => c.id);
+const chip = c => '<button class="chip" data-act="cat" data-v="' + c.id + '" aria-pressed="' + isOn(c) + '">' + c.emoji + ' ' + esc(c.name.charAt(0).toUpperCase() + c.name.slice(1)) + '</button>';
 
 // ---- screens
 let view = '', viewAt = 0;
@@ -103,7 +118,7 @@ function render(){
 }
 
 function setupView(){
-  const ready = S.names[0].trim() && S.names[1].trim() && S.names[0].trim().toLowerCase() !== S.names[1].trim().toLowerCase() && S.cats.length;
+  const ready = S.names[0].trim() && S.names[1].trim() && S.names[0].trim().toLowerCase() !== S.names[1].trim().toLowerCase() && pool().length;
   const fam = family().filter(n => S.names.indexOf(n) < 0);
   const wins = Object.keys(S.wins).filter(n => S.wins[n]).sort((a, b) => S.wins[b] - S.wins[a]);
   return '<a class="back" href="index.html">‹ All games</a>' +
@@ -115,8 +130,11 @@ function setupView(){
     (fam.length ? '<div class="chips family">' + fam.map(n => '<button class="chip" data-act="fam" data-v="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div><p class="note">Tap a name to fill it in.</p>' : '') +
     (wins.length ? '<p class="note">Wins so far: ' + wins.map(n => esc(n) + ' ' + S.wins[n]).join(', ') + '</p>' : '') + '</section>' +
 
-    '<section class="panel"><h2>Challenges</h2><p class="note" style="margin:0 0 10px">One is drawn at random from these.</p><div class="chips">' +
-    T.CATEGORIES.map(c => '<button class="chip" data-act="cat" data-v="' + c.id + '" aria-pressed="' + (S.cats.indexOf(c.id) >= 0) + '">' + c.emoji + ' ' + T.buildA(c) + '</button>').join('') + '</div>' +
+    '<section class="panel"><h2>Challenges</h2><p class="note" style="margin:0 0 10px">One is drawn at random from the ones switched on (' + pool().length + ').</p><div class="chips">' +
+    T.CATEGORIES.filter(c => !c.season).map(chip).join('') + '</div>' +
+    '<h3>Seasonal</h3><p class="note" style="margin:0 0 10px">These switch on by themselves at the right time of year.</p>' +
+    Object.keys(T.SEASONS).map(k => { const cs = T.CATEGORIES.filter(c => c.season === k); if(!cs.length) return '';
+      return '<p class="season">' + esc(T.SEASONS[k].name) + (inSeason(cs[0]) ? ' <span class="now">now!</span>' : '') + '</p><div class="chips">' + cs.map(chip).join('') + '</div>'; }).join('') +
     '<label class="row" style="margin-top:10px"><span>Allow passing<small>Whoever starts an item can pass once, and the other player has to start instead</small></span>' +
     '<span class="toggle"><input type="checkbox" data-act="passing"' + (S.passing ? ' checked' : '') + '><i></i></span></label></section>' +
 
@@ -132,7 +150,7 @@ function setupView(){
 
 function introView(g){
   const c = cat(g);
-  return '<div class="screen intro"><p class="kicker">Your challenge is…</p><h1>Build ' + (c.an ? 'an' : 'a') + ' <span>' + esc(c.name) + '</span>! ' + c.emoji + '</h1>' +
+  return '<div class="screen intro"><p class="kicker">Your challenge is…</p><h1>Build ' + esc(T.article(c)) + '<span>' + esc(c.name) + '</span>! ' + c.emoji + '</h1>' +
     '<div class="pic">' + c.draw([], { tint: TINT[0] }) + '</div>' +
     '<p class="sub">' + c.items.length + ' items to bid for. ' + name(0) + ' and ' + name(1) + ', you each have $' + T.START + '. ' + name(g.first) + ' starts.</p>' +
     '<button class="big" data-act="go">Start bidding! 💰</button><button class="link" data-act="quit">Back</button></div>';
@@ -172,12 +190,12 @@ function bidView(g){
 
 function doneView(g){
   const c = cat(g);
-  const build = i => '<div class="build' + (S.best === i ? ' best' : '') + '" style="--tint:' + TINT[i] + '"><h2>' + (S.best === i ? '<span class="trophy">🏆</span>' : dot(i)) + name(i) + '\'s ' + esc(c.name) + '</h2>' + picture(g, i) +
-    '<ul>' + (g.owned[i].length ? g.owned[i].map((id, k) => '<li>' + esc(T.itemName(g.cat, id)) + ' <i>$' + g.paid[i][k] + '</i></li>').join('') : '<li>Just the plain ' + esc(c.name) + '!</li>') + '</ul>' +
+  const build = i => '<div class="build' + (S.best === i ? ' best' : '') + '" style="--tint:' + TINT[i] + '"><h2>' + (S.best === i ? '<span class="trophy">🏆</span>' : dot(i)) + name(i) + '\'s ' + esc(T.short(c)) + '</h2>' + picture(g, i) +
+    '<ul>' + (g.owned[i].length ? g.owned[i].map((id, k) => '<li>' + esc(T.itemName(g.cat, id)) + ' <i>$' + g.paid[i][k] + '</i></li>').join('') : '<li>Just the plain ' + esc(T.short(c)) + '!</li>') + '</ul>' +
     '<p class="left">$' + g.money[i] + ' left</p></div>';
   return '<div class="screen"><h1>Ta-da! ' + c.emoji + '</h1><p class="sub">Here\'s what you built.</p><div class="builds">' + build(0) + build(1) + '</div>' +
     (S.best === null || S.best === undefined
-      ? '<section class="panel" style="margin:0"><h2>Whose ' + esc(c.name) + ' is best?</h2><p class="note" style="margin:0 0 12px">Everyone gets a say!</p><div class="two">' +
+      ? '<section class="panel" style="margin:0"><h2>Whose ' + esc(T.short(c)) + ' is best?</h2><p class="note" style="margin:0 0 12px">Everyone gets a say!</p><div class="two">' +
         [0, 1].map(i => '<button class="big" style="background:' + TINT[i] + ';color:#1B2541" data-act="best" data-v="' + i + '">' + name(i) + '</button>').join('') + '</div>' +
         '<button class="link" data-act="best" data-v="-1">Can\'t decide!</button></section>'
       : '<div class="won">' + (S.best >= 0 ? name(S.best) + ' wins! 🏆' : 'It\'s a draw! 🤝') + '</div>' +
@@ -187,9 +205,9 @@ function doneView(g){
 // ---- a new game
 function startGame(){
   error = '';
-  const pool = S.cats.filter(id => T.byId(id));
-  if(!pool.length){ error = 'Switch on at least one challenge.'; return render(); }
-  const choices = pool.length > 1 ? pool.filter(id => id !== S.last) : pool;
+  const choices0 = pool();
+  if(!choices0.length){ error = 'Switch on at least one challenge.'; return render(); }
+  const choices = choices0.length > 1 ? choices0.filter(id => id !== S.last) : choices0;
   const pick = choices[Math.floor(Math.random() * choices.length)];
   S.game = T.newGame(pick, { passing: S.passing, first: S.first });
   S.first = 1 - S.first; S.last = pick; S.best = null; S.screen = 'intro'; amount = 1;
@@ -204,7 +222,7 @@ app.addEventListener('click', e => {
   // a quick double tap mustn't carry on to the next item or into a bid: these buttons wait a moment on a new screen
   if(Date.now() - viewAt < 450 && ['go', 'next', 'bid', 'letgo', 'pass', 'best'].indexOf(act) >= 0) return;
   if(act === 'fam'){ const empty = S.names[0].trim() ? (S.names[1].trim() ? nextName : 1) : 0; S.names[empty] = v; nextName = 1 - empty; }
-  else if(act === 'cat'){ const i = S.cats.indexOf(v); if(i >= 0) S.cats.splice(i, 1); else S.cats.push(v); }
+  else if(act === 'cat'){ const c = T.byId(v); if(c.season) S.seasonal[v] = !isOn(c); else { const i = S.off.indexOf(v); if(i >= 0) S.off.splice(i, 1); else S.off.push(v); } }
   else if(act === 'start') return startGame();
   else if(act === 'go') S.screen = 'bid';
   else if(act === 'less') amount--;
@@ -222,7 +240,7 @@ app.addEventListener('click', e => {
 app.addEventListener('input', e => {
   if(e.target.dataset.name !== undefined){ S.names[+e.target.dataset.name] = e.target.value.replace(/\s+/g, ' ').slice(0, 16); save();
     const b = app.querySelector('[data-act="start"]');
-    if(b) b.disabled = !(S.names[0].trim() && S.names[1].trim() && S.names[0].trim().toLowerCase() !== S.names[1].trim().toLowerCase() && S.cats.length); }
+    if(b) b.disabled = !(S.names[0].trim() && S.names[1].trim() && S.names[0].trim().toLowerCase() !== S.names[1].trim().toLowerCase() && pool().length); }
 });
 app.addEventListener('change', e => {
   if(e.target.dataset.act === 'passing'){ S.passing = e.target.checked; save(); render(); }

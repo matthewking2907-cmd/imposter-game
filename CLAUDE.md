@@ -13,8 +13,12 @@ background: here each build is drawn as one whole picture. More games will follo
   - Imposter Game: `imposter.html` (screens and saved state), `game.js` (rules, no page code; `TUNING` at the top sets
     the weighting), `words.js` (one line per word: `'Word|emoji|level|hint;hint;hint'`, level 1 = Kids, 2 = Everyone).
     Pass-and-play on one phone: everyone sees the same secret word and picture except the imposter, who gets a hint.
-  - $20 Challenge: `twenty.html` (screens and saved state) and `twenty.js` (the categories, their pictures and the
-    bidding rules, no page code). Each category has a `draw(owned, { tint })` that returns one SVG picture.
+  - $20 Challenge: `twenty.html` (screens and saved state), `twenty.js` (bidding rules, no page code) and
+    `twenty-art.js` (the 24 challenges and their pictures). Each challenge has `draw(owned, { tint })`, which returns one SVG
+    picture. Most are built with `scene()`: a background and a base, then each item at its own spot, layered by `z`.
+    Every challenge has 10 items. A challenge with `season` (Christmas, Halloween, Easter, summer: `SEASONS`) switches
+    on by itself in its months; the setup screen saves which ones the family changed (`off`, `seasonal`), so new
+    challenges start on.
   - `face.svg`: the imposter (a sly bandit in a brim hat and bandana mask), used instead of an emoji so every phone
     shows the same face. `node tools/make_icons.js` builds `icon.svg` and the PNG icons from it.
   - `sw.js`: offline. **Bump `VERSION` when any app file changes, and list new files in `FILES`**, or phones keep
